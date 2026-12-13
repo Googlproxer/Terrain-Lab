@@ -1,0 +1,35 @@
+{
+  "name": "Fernwater meadow coal fixture",
+  "id": "fernwater-meadow-coal",
+  "uniqueId": 910001003,
+  "type": "TransformNode",
+  "position": [
+    2100,
+    0,
+    -8900
+  ],
+  "rotation": [
+    0,
+    0,
+    0
+  ],
+  "scaling": [
+    1,
+    1,
+    1
+  ],
+  "isEnabled": true,
+  "metadata": {
+    "scrapworks": {
+      "version": 1,
+      "id": "fernwater-meadow-coal",
+      "kind": "Deposit",
+      "resource": "coal",
+      "quantity": 6000,
+      "footprint": {
+        "width": 2,
+        "depth": 2
+      }
+    }
+  }
+}

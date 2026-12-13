@@ -1,0 +1,35 @@
+{
+  "name": "Fernwater meadow scrap fixture",
+  "id": "fernwater-meadow-scrap",
+  "uniqueId": 910001002,
+  "type": "TransformNode",
+  "position": [
+    -3900,
+    0,
+    -8300
+  ],
+  "rotation": [
+    0,
+    0,
+    0
+  ],
+  "scaling": [
+    1,
+    1,
+    1
+  ],
+  "isEnabled": true,
+  "metadata": {
+    "scrapworks": {
+      "version": 1,
+      "id": "fernwater-meadow-scrap",
+      "kind": "Deposit",
+      "resource": "scrap",
+      "quantity": 10000,
+      "footprint": {
+        "width": 2,
+        "depth": 2
+      }
+    }
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "generator": "LibreTerrain",
+  "app_version": "2026.2.0",
+  "world_size_m": [
+    256.0,
+    256.0
+  ],
+  "height_range_m": [
+    -12.0,
+    80.0
+  ],
+  "resolution": [
+    129,
+    129
+  ],
+  "cell_size_m": [
+    2.0,
+    2.0
+  ],
+  "seed": 8167,
+  "orientation": "row 0 = world Y 0, column 0 = world X 0",
+  "compute": "gpu: AMD Radeon RX 6800 XT (AMD)",
+  "files": [
+    {
+      "file": "slope-n_001d_out_129.png",
+      "node": "n_001d",
+      "port": "out",
+      "data": "mask",
+      "format": "png16",
+      "encoding": "0..65535 = 0..1",
+      "data_min": 0.0,
+      "data_max": 1.0
+    },
+    {
+      "file": "sea-n_0023_height_129.exr",
+      "node": "n_0023",
+      "port": "height",
+      "data": "heightfield",
+      "format": "exr32",
+      "encoding": "metres",
+      "data_min": -3.500636,
+      "data_max": 63.78259
+    },
+    {
+      "file": "sea-n_0023_height_129.png",
+      "node": "n_0023",
+      "port": "height",
+      "data": "heightfield",
+      "format": "png16",
+      "encoding": "0..65535 = height_range_m min..max",
+      "data_min": -3.500636,
+      "data_max": 63.78259
+    },
+    {
+      "file": "sea-n_0023_sea_129.png",
+      "node": "n_0023",
+      "port": "sea",
+      "data": "mask",
+      "format": "png16",
+      "encoding": "0..65535 = 0..1",
+      "data_min": 0.0,
+      "data_max": 1.0
+    },
+    {
+      "file": "sea-n_0023_water_surface_129.exr",
+      "node": "n_0023",
+      "port": "water_surface",
+      "data": "heightfield",
+      "format": "exr32",
+      "encoding": "metres",
+      "data_min": 4.8,
+      "data_max": 63.78259
+    },
+    {
+      "file": "trees-n_0026_points_129.json",
+      "node": "n_0026",
+      "port": "points",
+      "data": "point_set",
+      "format": "json",
+      "encoding": "x,y metres from the world origin (row 0 / column 0 corner); z metres; rotation_deg about vertical (0 = +X, 90 = +Y); scale; species",
+      "data_min": 5.5128264,
+      "data_max": 45.690384,
+      "points": 457,
+      "species": [
+        "scots_pine"
+      ]
+    },
+    {
+      "file": "grass-n_002a_density_129.png",
+      "node": "n_002a",
+      "port": "density",
+      "data": "mask",
+      "format": "png16",
+      "encoding": "0..65535 = 0..1",
+      "data_min": 0.0,
+      "data_max": 0.68906474
+    },
+    {
+      "file": "colour_layers-n_0033_out_129.png",
+      "node": "n_0033",
+      "port": "out",
+      "data": "color_map",
+      "format": "png16",
+      "encoding": "RGBA, sRGB, 0..65535 = 0..1",
+      "data_min": 0.13999999,
+      "data_max": 1.0
+    }
+  ],
+  "unreal": {
+    "xy_scale": 200.0,
+    "z_scale": 17.969024185549706,
+    "z_location": 3400.070191500725
+  }
+}

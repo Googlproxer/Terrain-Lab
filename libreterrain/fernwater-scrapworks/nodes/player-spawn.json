@@ -1,0 +1,29 @@
+{
+  "name": "Fernwater meadow spawn",
+  "id": "fernwater-spawn",
+  "uniqueId": 910001001,
+  "type": "TransformNode",
+  "position": [
+    -2700,
+    0,
+    -9500
+  ],
+  "rotation": [
+    0,
+    0,
+    0
+  ],
+  "scaling": [
+    1,
+    1,
+    1
+  ],
+  "isEnabled": true,
+  "metadata": {
+    "scrapworks": {
+      "version": 1,
+      "id": "fernwater-spawn",
+      "kind": "PlayerSpawn"
+    }
+  }
+}

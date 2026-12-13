@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#202f38">
+    <title>Terrain Lab</title>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="bound masthead-inner">
+        <div>
+          <h1>Terrain Lab</h1>
+          <p>Terrain authoring and experiments</p>
+        </div>
+        <nav aria-label="Terrain Lab modes">
+          <button id="authoring-mode" aria-pressed="true">Authoring</button>
+          <button id="restoration-mode" aria-pressed="false">Restoration</button>
+          <button id="cliff-mode" aria-pressed="false">Cliff geometry</button>
+        </nav>
+      </div>
+    </header>
+    <main class="bound">
+      <section id="authoring" aria-labelledby="authoring-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="authoring-title">Terrain editor</h2>
+            <p id="project-size"></p>
+          </div>
+          <div class="group" role="group" aria-label="Project files">
+            <button id="project-new">New terrain</button>
+            <button id="project-generate">Generate terrain</button>
+            <button id="project-open">Open project</button>
+            <button id="project-save">Save project</button>
+            <button id="terrain-export">Export terrain</button>
+            <input id="project-file" type="file" accept=".json,application/json" hidden>
+          </div>
+        </div>
+        <div class="editor-layout">
+          <aside class="editor-tools" aria-label="Terrain tools">
+            <div class="editor-toolset" role="group" aria-label="Heightmap brushes">
+              <h3>Heightmap</h3>
+              <div class="brush-buttons">
+                <button data-brush="raise" aria-pressed="true">Raise</button>
+                <button data-brush="lower" aria-pressed="false">Lower</button>
+                <button data-brush="flatten" aria-pressed="false">Flatten</button>
+                <button data-brush="smooth" aria-pressed="false">Smooth</button>
+              </div>
+              <div class="brush-fields">
+                <label for="brush-radius">Radius <output id="brush-radius-value" for="brush-radius">10 m</output></label>
+                <input id="brush-radius" type="range" min="2" max="32" value="10">
+                <label for="brush-strength">Strength <output id="brush-strength-value" for="brush-strength">1.5 m</output></label>
+                <input id="brush-strength" type="range" min="0.25" max="6" step="0.25" value="1.5">
+                <div class="editor-inline">
+                  <label for="flatten-height">Flatten to (m)</label>
+                  <input id="flatten-height" type="number" min="-120" max="180" step="0.1" value="0">
+                  <button id="sample-height" type="button" title="Use the elevation under the brush cursor">Sample</button>
+                </div>
+              </div>
+            </div>
+            <div class="editor-toolset" role="group" aria-label="Cliff tools">
+              <h3>Cliffs</h3>
+              <div class="brush-buttons">
+                <button data-brush="cliff" aria-pressed="false">Paint cliff</button>
+                <button data-brush="edit" aria-pressed="false">Edit cliff</button>
+              </div>
+              <div class="editor-inline">
+                <label for="cliff-selection">Stroke</label>
+                <select id="cliff-selection"><option value="">New stroke</option></select>
+              </div>
+              <div class="cliff-fields">
+                <label for="cliff-height">Height (m)</label>
+                <input id="cliff-height" type="number" min="2" max="36" step="any" value="12">
+                <label for="cliff-angle">Angle (°)</label>
+                <input id="cliff-angle" type="number" min="45" max="88" step="any" value="84">
+                <label for="cliff-side">Drop side</label>
+                <select id="cliff-side"><option value="right">Right of stroke</option><option value="left">Left of stroke</option></select>
+                <label for="cliff-crest">Crest</label>
+                <select id="cliff-crest"><option value="rounded">Rounded</option><option value="stepped">Stepped</option><option value="sharp">Sharp</option></select>
+              </div>
+              <button id="cliff-remove" type="button" disabled>Delete selected cliff</button>
+            </div>
+          </aside>
+          <div class="editor-workspace">
+            <div class="editor-toolbar">
+              <div class="group" role="group" aria-label="Edit history">
+                <button id="author-undo" disabled title="Ctrl+Z">Undo</button>
+                <button id="author-redo" disabled title="Ctrl+Shift+Z">Redo</button>
+              </div>
+              <div class="group" role="group" aria-label="Editor camera">
+                <button id="author-perspective" aria-pressed="true">Perspective</button>
+                <button id="author-plan" aria-pressed="false">Top down</button>
+                <label class="check"><input id="author-wireframe" type="checkbox"> Wireframe</label>
+              </div>
+            </div>
+            <div class="viewport editor-viewport">
+              <canvas id="author-canvas" aria-label="Terrain painting viewport" aria-describedby="editor-help" tabindex="0"></canvas>
+            </div>
+            <div class="editor-status">
+              <p id="author-status" role="status">Opening editor…</p>
+              <p id="author-coordinate"></p>
+            </div>
+            <p id="editor-help" class="editor-help">Drag to paint. Right-drag to orbit, Shift + right-drag to pan, and scroll to zoom. With the viewport focused, arrow keys move the brush and Space paints.</p>
+          </div>
+        </div>
+        <dialog id="new-terrain-dialog" aria-labelledby="new-terrain-title">
+          <form method="dialog">
+            <h3 id="new-terrain-title">New terrain</h3>
+            <label for="terrain-template">Starting surface</label>
+            <select id="terrain-template">
+              <option value="128">Flat · 128 × 128 m</option>
+              <option value="192">Flat · 192 × 192 m</option>
+              <option value="256">Flat · 256 × 256 m</option>
+              <option value="valley">Mountain Valley heightmap · 192 × 192 m</option>
+            </select>
+            <div class="group">
+              <button value="cancel" autofocus>Cancel</button>
+              <button value="create">Create terrain</button>
+            </div>
+          </form>
+        </dialog>
+        <dialog id="generate-terrain-dialog" aria-labelledby="generate-terrain-title">
+          <form method="dialog">
+            <h3 id="generate-terrain-title">Generate terrain</h3>
+            <label for="generate-preset">Landscape</label>
+            <select id="generate-preset">
+              <option value="hills">Rolling hills</option>
+              <option value="basin" selected>Basin and ridges</option>
+              <option value="terraces">Terraced plateau</option>
+            </select>
+            <label for="generate-size">Size</label>
+            <select id="generate-size">
+              <option value="128">128 × 128 m</option>
+              <option value="192">192 × 192 m</option>
+              <option value="256">256 × 256 m</option>
+            </select>
+            <label for="generate-seed">Seed</label>
+            <div class="editor-generate-seed">
+              <input id="generate-seed" type="number" min="0" max="4294967295" value="42" required>
+              <button id="randomize-terrain-seed" type="button">Randomize</button>
+            </div>
+            <label for="generate-relief">Relief <output id="generate-relief-value" for="generate-relief">32 m</output></label>
+            <input id="generate-relief" type="range" min="4" max="72" value="32">
+            <p>Generation starts a new editable surface. Undo brings back the current project.</p>
+            <div class="group">
+              <button value="cancel" formnovalidate autofocus>Cancel</button>
+              <button value="generate">Generate</button>
+            </div>
+          </form>
+        </dialog>
+      </section>
+      <section id="restoration" aria-labelledby="restoration-title" hidden>
+        <div class="section-heading">
+          <div>
+            <h2 id="restoration-title">Mountain valley</h2>
+            <p id="restoration-description">Forest around the lake gives way to sparse growth and bare ridges uphill.</p>
+          </div>
+          <div class="fixture-selectors">
+            <div class="fixture-select">
+              <label for="terrain-fixture">Terrain</label>
+              <select id="terrain-fixture">
+                <option value="valley">Mountain valley</option>
+                <option value="cliff">Integrated cliff</option>
+                <option value="rolling">Rolling terrain</option>
+              </select>
+            </div>
+            <div class="fixture-select seed">
+              <label for="seed">Seed</label>
+              <select id="seed"><option>42</option><option>137</option></select>
+            </div>
+          </div>
+        </div>
+        <div class="controls" aria-label="Restoration preview controls">
+          <div class="control health">
+            <label for="health">Health <output id="health-value" for="health">100%</output></label>
+            <input type="range" id="health" min="0" max="100" value="100">
+          </div>
+          <div class="group" role="group" aria-label="Health presets">
+            <button data-health="0">Barren</button>
+            <button data-health="50">Recovering</button>
+            <button data-health="100" aria-pressed="true">Restored</button>
+          </div>
+          <div class="group checks">
+            <label><input id="patchy" type="checkbox"> Patchy recovery</label>
+            <label><input id="overlay" type="checkbox"> Suitability overlay</label>
+          </div>
+          <div class="group cameras" role="group" aria-label="Camera presets">
+            <button id="overview" aria-pressed="true">Overview</button>
+            <button id="ground-view" aria-pressed="false">Gameplay scale</button>
+            <button id="cliff-detail" aria-pressed="false">Cliff detail</button>
+          </div>
+        </div>
+        <p id="status" class="status" role="status">Loading the comparison…</p>
+        <div id="comparison" class="comparison" aria-busy="true"></div>
+        <div class="view-footer">
+          <p id="camera-help">Drag or use arrow keys to orbit. Scroll or use + and − to zoom. Density figures show full recovery.</p>
+          <div id="legend" class="legend" aria-label="Suitability overlay legend" hidden>
+            <span><i class="grove"></i>Grove</span><span><i class="meadow"></i>Meadow</span>
+            <span id="route-legend"><i class="route"></i>Protected route</span>
+            <span id="cliff-legend" hidden><i class="cliff-join"></i>Cliff joins and chunk seam</span>
+          </div>
+        </div>
+      </section>
+      <section id="cliff" aria-labelledby="cliff-title" hidden>
+        <div class="section-heading">
+          <div>
+            <h2 id="cliff-title">Escarpment and undercut</h2>
+            <p>The swept profile joins both ground surfaces across the 64 m chunk boundary.</p>
+          </div>
+          <div class="group">
+            <button id="reset-cliff">Reset camera</button>
+            <label class="check"><input id="wireframe" type="checkbox"> Wireframe</label>
+          </div>
+        </div>
+        <div class="geology">
+          <div id="cliff-view" class="viewport"></div>
+          <aside class="section-card" aria-labelledby="section-title">
+            <h3 id="section-title">Cross-section at seam</h3>
+            <canvas id="profile" aria-label="Side view of cliff with an overhang" width="560" height="280"></canvas>
+            <p id="clearance"></p>
+            <p id="exclusions"></p>
+            <p>Drag or use arrow keys to orbit. Scroll or use + and − to zoom.</p>
+          </aside>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/viewer.ts"></script>
+  </body>
+</html>

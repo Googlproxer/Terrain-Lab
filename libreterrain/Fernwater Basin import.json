@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "manifest": "fernwater-2m/build.json",
+  "height": {
+    "node": "n_0023",
+    "port": "height"
+  },
+  "heightOffsetM": 4,
+  "lakes": [
+    {
+      "id": "fernwater-lake",
+      "node": "n_0023",
+      "port": "sea",
+      "levelM": 4.8
+    }
+  ],
+  "sceneMarkers": "fernwater-scrapworks/nodes"
+}
