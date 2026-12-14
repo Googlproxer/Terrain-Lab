@@ -7,6 +7,8 @@
   "scripts": {
     "compare": "node tools/compare.ts",
     "dev": "vite --host 127.0.0.1",
+    "author": "vite --config authoring/vite.config.ts",
+    "build:author": "tsc -p authoring/tsconfig.json && vite build --config authoring/vite.config.ts",
     "build": "tsc --noEmit && vite build",
     "test": "node --test tests/*.test.ts",
     "test:editor": "node tools/check-editor.ts",

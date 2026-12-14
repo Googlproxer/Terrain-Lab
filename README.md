@@ -2,6 +2,10 @@
 
 Terrain Lab is a standalone terrain editor and a collection of restoration and geology experiments for Scrapworks. It includes a 192 × 192 m mountain valley and the original 128 × 128 m comparisons of vegetation placement and cliff joins. See [experiment findings](docs/findings.md).
 
+## Standalone map authoring
+
+Run `npm run author` to paint a LibreTerrain heightfield and place a Scrapworks spawn, scrap and coal deposits. The [authoring guide](authoring/README.md) covers the LibreTerrain and Scrapworks handoffs.
+
 ## Run locally
 
 Node 26 and npm were used on Windows. From the Terrain Lab folder:

@@ -1,0 +1,190 @@
+import { clamp, type GroundPoint } from '../shared/heightfield.ts';
+import type { Project } from './project.ts';
+import type { WaterPreview } from './water.ts';
+
+export interface MapSelection {
+  type: 'marker' | 'water';
+  id: string;
+}
+
+const colours = { spawn: '#ffc66d', scrap: '#e1f5cd', coal: '#cfb6fb' };
+
+export function makeMap(canvas: HTMLCanvasElement, requestDraw: () => void) {
+  const ctx = canvas.getContext('2d')!;
+  const terrain = document.createElement('canvas');
+  const raster = terrain.getContext('2d')!;
+  let zoom = 1, panX = 0, panY = 0;
+  let view = { left: 0, top: 0, scale: 1, width: 1, depth: 1 };
+
+  let hits: { selection: MapSelection; x: number; y: number; radius: number }[] = [];
+
+  function bake(project: Project, original: boolean, contour: boolean, water: WaterPreview) {
+    const stride = project.columns + 1;
+    const subdivisions = Math.max(1, Math.ceil(380 / Math.max(project.columns, project.rows)));
+    const cols = project.columns * subdivisions + 1, rows = project.rows * subdivisions + 1;
+    terrain.width = cols;
+    terrain.height = rows;
+    const picture = raster.createImageData(cols, rows), pixels = picture.data;
+    const source = original ? project.base : project.heights;
+    const heights = new Float32Array(cols * rows);
+    for (let z = 0; z < rows; z++) {
+      const row = Math.min(project.rows - 1, Math.floor(z / subdivisions)), dz = z / subdivisions - row;
+      for (let x = 0; x < cols; x++) {
+        const col = Math.min(project.columns - 1, Math.floor(x / subdivisions)), dx = x / subdivisions - col;
+        const i = row * stride + col, h = source[i], next = source[i + stride + 1];
+        const side = dx >= dz ? source[i + 1] : source[i + stride];
+        heights[z * cols + x] = h + (side - h) * Math.max(dx, dz) + (next - side) * Math.min(dx, dz);
+      }
+    }
+    const baseline = project.low;
+    const relief = Math.max(20, heights.reduce((top, height) => Math.max(top, height), baseline) - baseline);
+    for (let z = 0; z < rows; z++) {
+      for (let x = 0; x < cols; x++) {
+        const id = z * cols + x, h = heights[id];
+        const west = heights[id - (x > 0 ? 1 : 0)], east = heights[id + (x < cols - 1 ? 1 : 0)];
+        const south = heights[id - (z > 0 ? cols : 0)], north = heights[id + (z < rows - 1 ? cols : 0)];
+        const normalX = (west - east) * subdivisions / 4, normalZ = (south - north) * subdivisions / 4;
+        const sun = (.88 - .42 * normalX + .56 * normalZ) / Math.hypot(normalX, normalZ, 1);
+        const elevation = clamp((h - baseline) / relief, 0, 1);
+        const steep = clamp(Math.hypot(normalX, normalZ) * .62 - .14, 0, 1);
+        const level = water.levelAt(x * 2 / subdivisions, z * 2 / subdivisions);
+        let red = 108 + 38 * elevation + 45 * steep;
+        let green = 131 + 25 * elevation - 12 * steep;
+        let blue = 79 + 30 * elevation + 26 * steep;
+        let light = .66 + .44 * clamp(sun, 0, 1.3);
+        if (level !== undefined && h < level) {
+          const shallow = clamp(1 - (level - h) / 7, 0, 1);
+          red = 24 + 40 * shallow; green = 65 + 64 * shallow; blue = 82 + 50 * shallow;
+          light = 1;
+        } else if (contour && Math.floor(h / 5) !== Math.floor(Math.min(h, west, south) / 5)) {
+          light *= .74;
+        }
+        const dst = ((rows - 1 - z) * cols + x) * 4;
+        pixels[dst] = red * light;
+        pixels[dst + 1] = green * light;
+        pixels[dst + 2] = blue * light;
+        pixels[dst + 3] = 255;
+      }
+    }
+    raster.putImageData(picture, 0, 0);
+  }
+
+  function point(event: Pick<PointerEvent, 'clientX' | 'clientY'>): GroundPoint {
+    const box = canvas.getBoundingClientRect();
+    return [(event.clientX - box.left - view.left) / view.scale,
+      view.depth - (event.clientY - box.top - view.top) / view.scale];
+  }
+
+  function draw(project: Project | null, cursor: GroundPoint | null, radius: number,
+    selected: MapSelection | null, warnings: ReadonlyMap<string, string>,
+    drag: { pin: MapSelection; position?: GroundPoint } | null) {
+    hits = [];
+    const { width, height } = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    if (!project || width < 32 || height < 32) return;
+    const mapW = project.columns * 2, mapD = project.rows * 2;
+    const scale = Math.min((width - 36) / mapW, (height - 36) / mapD) * zoom;
+    const left = (width - mapW * scale) / 2 + panX, top = (height - mapD * scale) / 2 + panY;
+    view = { scale, left, top, width: mapW, depth: mapD };
+    const x = (value: number) => left + value * scale;
+    const y = (value: number) => top + (mapD - value) * scale;
+    ctx.drawImage(terrain, left, top, mapW * scale, mapD * scale);
+    ctx.strokeStyle = '#8c9d83';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(left, top, mapW * scale, mapD * scale);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left, top, mapW * scale, mapD * scale);
+    ctx.clip();
+    function pin(selection: MapSelection, px: number, py: number, fill: string, letter: string) {
+      const active = selection.id === selected?.id && selection.type === selected.type;
+      const size = active ? 9 : 6.5;
+      hits.push({ selection, x: px, y: py, radius: size + 4 });
+      ctx.beginPath();
+      ctx.arc(px, py, size, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = warnings.has(selection.id) ? '#a21c22' : '#15231e';
+      ctx.lineWidth = active ? 3 : 2;
+      ctx.stroke();
+      ctx.fillStyle = '#17251e';
+      ctx.font = 'bold 10px system-ui';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(letter, px, py + .5);
+    }
+    for (const body of project.waterBodies) {
+      const [east, north] = drag?.pin.type === 'water' && drag.pin.id === body.id && drag.position ? drag.position : [body.x, body.z];
+      pin({ type: 'water', id: body.id }, x(east), y(north), '#b4e8ee', 'W');
+    }
+    for (const marker of project.markers) {
+      const [east, north] = drag?.pin.type === 'marker' && drag.pin.id === marker.id && drag.position ? drag.position : [marker.x, marker.z];
+      const offset = marker.kind === 'spawn' ? 0 : 1;
+      const fill = colours[marker.kind];
+      if (offset) {
+        ctx.fillStyle = fill + '44';
+        ctx.fillRect(x(east - 1), y(north + 3), 4 * scale, 4 * scale);
+      }
+      pin({ type: 'marker', id: marker.id }, x(east + offset), y(north + offset),
+        fill, marker.kind === 'spawn' ? 'P' : marker.kind === 'scrap' ? 'S' : 'C');
+    }
+    if (cursor) {
+      ctx.beginPath();
+      ctx.arc(x(cursor[0]), y(cursor[1]), Math.max(4, radius * scale), 0, Math.PI * 2);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#17251e';
+      ctx.stroke();
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = '#fffceb';
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.font = '600 11px system-ui';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#dee9d4';
+    const scaleM = scale * 20 > 140 ? 10 : 20;
+    ctx.fillText(`${scaleM} m`, 17, height - 24);
+    ctx.fillRect(17, height - 17, scaleM * scale, 2);
+  }
+
+  const resize = new ResizeObserver(requestDraw);
+  resize.observe(canvas);
+  return {
+    bake, draw, point,
+    hit([x, z]: GroundPoint) {
+      const px = view.left + x * view.scale, py = view.top + (view.depth - z) * view.scale;
+      let selected: MapSelection | null = null, nearest = Infinity;
+      for (const item of hits) {
+        const distance = Math.hypot(px - item.x, py - item.y);
+        if (distance <= item.radius && distance <= nearest) {
+          selected = item.selection;
+          nearest = distance;
+        }
+      }
+      return selected;
+    },
+    zoom(factor: number, clientX?: number, clientY?: number) {
+      const next = clamp(zoom * factor, 1, 8), box = canvas.getBoundingClientRect();
+      if (clientX !== undefined && clientY !== undefined) {
+        const ratio = next / zoom, x = clientX - box.left - box.width / 2, y = clientY - box.top - box.height / 2;
+        panX = x - (x - panX) * ratio;
+        panY = y - (y - panY) * ratio;
+      }
+      zoom = next;
+      if (zoom === 1) panX = panY = 0;
+      requestDraw();
+    },
+    pan(x: number, y: number) {
+      panX += x; panY += y; requestDraw();
+    },
+    reset() { zoom = 1; panX = panY = 0; requestDraw(); },
+  };
+}
