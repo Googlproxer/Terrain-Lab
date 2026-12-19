@@ -1,5 +1,5 @@
 import { clamp, type GroundPoint } from '../shared/heightfield.ts';
-import type { Project } from './project.ts';
+import { markerKinds, type Project } from './project.ts';
 import type { WaterPreview } from './water.ts';
 
 export interface MapSelection {
@@ -7,7 +7,6 @@ export interface MapSelection {
   id: string;
 }
 
-const colours = { spawn: '#ffc66d', scrap: '#e1f5cd', coal: '#cfb6fb' };
 
 export function makeMap(canvas: HTMLCanvasElement, requestDraw: () => void) {
   const ctx = canvas.getContext('2d')!;
@@ -114,7 +113,7 @@ export function makeMap(canvas: HTMLCanvasElement, requestDraw: () => void) {
       ctx.lineWidth = active ? 3 : 2;
       ctx.stroke();
       ctx.fillStyle = '#17251e';
-      ctx.font = 'bold 10px system-ui';
+      ctx.font = letter.length > 1 ? 'bold 8px system-ui' : 'bold 10px system-ui';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(letter, px, py + .5);
@@ -126,13 +125,12 @@ export function makeMap(canvas: HTMLCanvasElement, requestDraw: () => void) {
     for (const marker of project.markers) {
       const [east, north] = drag?.pin.type === 'marker' && drag.pin.id === marker.id && drag.position ? drag.position : [marker.x, marker.z];
       const offset = marker.kind === 'spawn' ? 0 : 1;
-      const fill = colours[marker.kind];
+      const { colour: fill, key } = markerKinds[marker.kind];
       if (offset) {
         ctx.fillStyle = fill + '44';
         ctx.fillRect(x(east - 1), y(north + 3), 4 * scale, 4 * scale);
       }
-      pin({ type: 'marker', id: marker.id }, x(east + offset), y(north + offset),
-        fill, marker.kind === 'spawn' ? 'P' : marker.kind === 'scrap' ? 'S' : 'C');
+      pin({ type: 'marker', id: marker.id }, x(east + offset), y(north + offset), fill, key);
     }
     if (cursor) {
       ctx.beginPath();

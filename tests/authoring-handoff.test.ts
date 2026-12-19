@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { readHeightPng, readManifest, writeElevationExr } from '../authoring/formats.ts';
-import { exportLayout, fromBake, markerIssue, paint, parseProject, place, projectWater } from '../authoring/project.ts';
+import { exportLayout, fromBake, markerIssue, markerKinds, paint, parseProject, place, projectWater,
+  type MarkerKind } from '../authoring/project.ts';
 
 test('paints the original LibreTerrain sample grid and exports signed EXR changes', async () => {
   const folder = new URL('../libreterrain/fernwater-2m/', import.meta.url);
@@ -46,6 +47,24 @@ test('exports snapped deposits and a single movable spawn in local metres', () =
     spawn: { id: spawn.id, x: 3, z: 4 },
     deposits: [{ id: 'coal-1', x: 7, z: 3, resource: 'coal', quantity: 1000 }],
   });
+});
+
+test('places and exports a deposit of every Scrapworks resource', async () => {
+  const deposits = (Object.keys(markerKinds) as MarkerKind[]).filter(kind => kind !== 'spawn');
+  assert.deepEqual(deposits,
+    ['scrap', 'coal', 'iron-ore', 'copper-ore', 'wetland-silt', 'lithium-salt', 'rare-crystal']);
+  const html = await readFile(new URL('../authoring/index.html', import.meta.url), 'utf8');
+  const project = fromBake({ rows: 4, columns: 40, low: -5, high: 15, heights: [] },
+    Array<number>(41 * 5).fill(6), 'resources-v1', 'Terrain');
+  project.markers = [place(project, 'spawn', [1, 1])];
+  for (const [index, kind] of deposits.entries()) {
+    assert.match(html, new RegExp(`data-tool="${kind}"`), `${kind} has a tool button`);
+    project.markers.push(place(project, kind, [3 + index * 6, 3]));
+  }
+  assert.deepEqual(parseProject(JSON.stringify(project)), project);
+  assert.deepEqual(exportLayout(project).deposits.map(deposit => deposit.resource), deposits);
+  assert.throws(() => parseProject(JSON.stringify({ ...project,
+    markers: [...project.markers, { id: 'gold-1', kind: 'gold', x: 39, z: 3, quantity: 1 }] })), /marker/);
 });
 
 test('fills separate low and hilltop basins and exports their independent levels', () => {

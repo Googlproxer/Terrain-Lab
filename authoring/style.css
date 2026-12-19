@@ -78,6 +78,11 @@ canvas:focus-visible { outline-offset: -3px; }
 .spawn { background: #ffc66d; }
 .scrap { background: #e1f5cd; }
 .coal { background: #cfb6fb; }
+.iron-ore { background: #f2b8a2; }
+.copper-ore { background: #f6cf9a; }
+.wetland-silt { background: #d9cfa6; }
+.lithium-salt { background: #eef0f2; }
+.rare-crystal { background: #f5b8e6; }
 .water-key { background: #b4e8ee; }
 .deposits { margin: .4rem 0 .85rem; }
 #water-list { margin-top: .5rem; }

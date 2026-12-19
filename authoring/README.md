@@ -25,7 +25,7 @@ The bundled Fernwater preview starts with Fernwater Lake. Editing a pin or level
 
 ## Place spawn and resources
 
-Choose **Place spawn**, **Scrap** or **Coal** and click the map. Click a marker on the map or in the list to select it. Drag a map marker to move it, or select it and use **Move**. Placement checks run when you release the marker. Select a deposit to edit its **Quantity**. Deposits snap to 2 m tile centres and reserve a 4 × 4 m footprint. The preview flags overlaps, steep ground, and locations in a water body. Scrapworks does the final checks against the baked water and ground.
+Choose **Place spawn** or a deposit resource and click the map. The deposit tools match the Scrapworks resources: **Scrap**, **Coal**, **Iron ore**, **Copper ore**, **Wetland silt**, **Lithium salt** and **Rare crystal**. In Scrapworks, wetland silt and lithium salt deposits stay shut until the land around them is restored, so place them where the player can bring restoration (and water) to them. Click a marker on the map or in the list to select it. Drag a map marker to move it, or select it and use **Move**. Placement checks run when you release the marker. Select a deposit to edit its **Quantity**. Deposits snap to 2 m tile centres and reserve a 4 × 4 m footprint. The preview flags overlaps, steep ground, and locations in a water body. Scrapworks does the final checks against the baked water and ground.
 
 Download **Scrapworks layout**, then run this from Scrapworks with your own paths:
 
