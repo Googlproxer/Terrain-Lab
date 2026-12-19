@@ -2,7 +2,23 @@ import { clamp, heightAt, paintHeight, type GroundPoint, type HeightBrush } from
 import type { SourceBake } from './formats.ts';
 import { lowestBasin, maxWaterBodies, waterPreview, type WaterBody, type WaterPreview } from './water.ts';
 
-export type MarkerKind = 'spawn' | 'scrap' | 'coal';
+/**
+ * Map markers. Deposit kinds are Scrapworks resource IDs; Scrapworks owns their balance and keeps
+ * wetland silt and lithium salt deposits shut until the land around them is restored.
+ */
+export const markerKinds = {
+  spawn: { label: 'Player spawn', key: 'P', colour: '#ffc66d' },
+  scrap: { label: 'Scrap deposit', key: 'S', colour: '#e1f5cd' },
+  coal: { label: 'Coal deposit', key: 'C', colour: '#cfb6fb' },
+  'iron-ore': { label: 'Iron ore deposit', key: 'Fe', colour: '#f2b8a2' },
+  'copper-ore': { label: 'Copper ore deposit', key: 'Cu', colour: '#f6cf9a' },
+  'wetland-silt': { label: 'Wetland silt deposit', key: 'Sl', colour: '#d9cfa6' },
+  'lithium-salt': { label: 'Lithium salt deposit', key: 'Li', colour: '#eef0f2' },
+  'rare-crystal': { label: 'Rare crystal deposit', key: 'Cr', colour: '#f5b8e6' },
+} as const;
+export type MarkerKind = keyof typeof markerKinds;
+export const isMarkerKind = (kind: unknown): kind is MarkerKind =>
+  typeof kind === 'string' && Object.hasOwn(markerKinds, kind);
 export interface Marker {
   id: string;
   kind: MarkerKind;
@@ -27,7 +43,8 @@ export interface Project {
   markers: Marker[];
 }
 
-export const labels = { spawn: 'Player spawn', scrap: 'Scrap deposit', coal: 'Coal deposit' };
+export const labels = Object.fromEntries(Object.entries(markerKinds).map(([kind, { label }]) => [kind, label])) as
+  Record<MarkerKind, string>;
 export const validId = (id: unknown): id is string => typeof id === 'string' && /^[a-z0-9][a-z0-9-]{0,79}$/.test(id);
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 const grid = (project: Project, heights = project.heights) => ({ ...project, spacing: 2, heights });
@@ -56,7 +73,7 @@ export function parseProject(text: string): Project {
   let spawn = false;
   for (const marker of p.markers) {
     if (!marker || !validId(marker.id) || ids.has(marker.id) ||
-      !Object.hasOwn(labels, marker.kind) || !finite(marker.x) || !finite(marker.z) ||
+      !isMarkerKind(marker.kind) || !finite(marker.x) || !finite(marker.z) ||
       marker.x < 0 || marker.x >= p.columns * 2 || marker.z < 0 || marker.z >= p.rows * 2 ||
       !Number.isSafeInteger(marker.quantity) || marker.quantity <= 0 ||
       (marker.kind === 'spawn' ? spawn : marker.x % 2 !== 1 || marker.z % 2 !== 1)) {

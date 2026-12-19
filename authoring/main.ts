@@ -1,8 +1,8 @@
 import { pointsBetween, type GroundPoint, type HeightBrush, type HeightTool } from '../shared/heightfield.ts';
 import { readHeightPng, readManifest, writeElevationExr } from './formats.ts';
 import { makeMap, type MapSelection } from './map.ts';
-import { exportLayout, fromBake, labels, markerIssue, paint, parseProject, place, placeWater, projectWater, sample, validId,
-  type Marker, type MarkerKind, type Project } from './project.ts';
+import { exportLayout, fromBake, isMarkerKind, labels, markerIssue, markerKinds, paint, parseProject, place, placeWater,
+  projectWater, sample, validId, type Marker, type MarkerKind, type Project } from './project.ts';
 import { lowestBasin, maxWaterBodies, type WaterBody, type WaterPreview } from './water.ts';
 import fernwaterManifest from '../libreterrain/fernwater-2m/build.json?raw';
 import fernwaterPng from '../libreterrain/fernwater-2m/sea-n_0023_height_129.png?url';
@@ -175,7 +175,7 @@ function renderMarkers() {
     const key = document.createElement('span');
     key.className = `key ${item.kind}`;
     key.setAttribute('aria-hidden', 'true');
-    key.textContent = item.kind === 'spawn' ? 'P' : item.kind === 'scrap' ? 'S' : 'C';
+    key.textContent = markerKinds[item.kind].key;
     control.append(key, item.kind === 'spawn' ? labels.spawn : `${labels[item.kind]} · ${item.id}`);
     control.addEventListener('click', () => select({ type: 'marker', id: item.id }));
     markerList.append(control);
@@ -452,7 +452,7 @@ for (const control of toolButtons) control.addEventListener('click', () => {
   setTool(control.dataset.tool as Tool);
   if (tool === 'add-water') say('Click the basin floor to place a water pin.');
   else if (tool === 'select') say('Click a pin to select it or drag it to move it.');
-  else if (tool === 'spawn' || tool === 'scrap' || tool === 'coal') say(`Click the map to place ${labels[tool].toLowerCase()}.`);
+  else if (isMarkerKind(tool)) say(`Click the map to place ${labels[tool].toLowerCase()}.`);
 });
 for (const knob of [radius, strength]) knob.addEventListener('input', () => {
   field(knob.id + '-value').textContent = knob.valueAsNumber + ' m';
