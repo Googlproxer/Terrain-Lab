@@ -1,0 +1,50 @@
+{
+  "generator": "LibreTerrain",
+  "app_version": "2026.2.0",
+  "world_size_m": [
+    1024.0,
+    1024.0
+  ],
+  "height_range_m": [
+    0.0,
+    80.0
+  ],
+  "resolution": [
+    513,
+    513
+  ],
+  "cell_size_m": [
+    2.0,
+    2.0
+  ],
+  "seed": 20261,
+  "orientation": "row 0 = world Y 0, column 0 = world X 0",
+  "compute": "cpu",
+  "files": [
+    {
+      "file": "clamp-n_001a_out_513.exr",
+      "node": "n_001a",
+      "port": "out",
+      "data": "heightfield",
+      "format": "exr32",
+      "encoding": "metres",
+      "data_min": 5.0,
+      "data_max": 68.84975
+    },
+    {
+      "file": "clamp-n_001a_out_513.png",
+      "node": "n_001a",
+      "port": "out",
+      "data": "heightfield",
+      "format": "png16",
+      "encoding": "0..65535 = height_range_m min..max",
+      "data_min": 5.0,
+      "data_max": 68.84975
+    }
+  ],
+  "unreal": {
+    "xy_scale": 200.0,
+    "z_scale": 15.625238422217135,
+    "z_location": 4000.0610360875867
+  }
+}
