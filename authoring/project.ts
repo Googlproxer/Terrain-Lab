@@ -4,7 +4,7 @@ import { lowestBasin, maxWaterBodies, waterPreview, type WaterBody, type WaterPr
 
 /**
  * Map markers. Deposit kinds are Scrapworks resource IDs; Scrapworks owns their balance and keeps
- * wetland silt and lithium salt deposits shut until the land around them is restored.
+ * silica and lithium salt deposits shut until the land around them is restored.
  */
 export const markerKinds = {
   spawn: { label: 'Player spawn', key: 'P', colour: '#ffc66d' },
@@ -12,9 +12,9 @@ export const markerKinds = {
   coal: { label: 'Coal deposit', key: 'C', colour: '#cfb6fb' },
   'iron-ore': { label: 'Iron ore deposit', key: 'Fe', colour: '#f2b8a2' },
   'copper-ore': { label: 'Copper ore deposit', key: 'Cu', colour: '#f6cf9a' },
-  'wetland-silt': { label: 'Wetland silt deposit', key: 'Sl', colour: '#d9cfa6' },
+  silica: { label: 'Silica deposit', key: 'Si', colour: '#d9cfa6' },
   'lithium-salt': { label: 'Lithium salt deposit', key: 'Li', colour: '#eef0f2' },
-  'rare-crystal': { label: 'Rare crystal deposit', key: 'Cr', colour: '#f5b8e6' },
+  tourmaline: { label: 'Tourmaline deposit', key: 'Tu', colour: '#f5b8e6' },
 } as const;
 export type MarkerKind = keyof typeof markerKinds;
 export const isMarkerKind = (kind: unknown): kind is MarkerKind =>

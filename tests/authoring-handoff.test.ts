@@ -52,7 +52,7 @@ test('exports snapped deposits and a single movable spawn in local metres', () =
 test('places and exports a deposit of every Scrapworks resource', async () => {
   const deposits = (Object.keys(markerKinds) as MarkerKind[]).filter(kind => kind !== 'spawn');
   assert.deepEqual(deposits,
-    ['scrap', 'coal', 'iron-ore', 'copper-ore', 'wetland-silt', 'lithium-salt', 'rare-crystal']);
+    ['scrap', 'coal', 'iron-ore', 'copper-ore', 'silica', 'lithium-salt', 'tourmaline']);
   const html = await readFile(new URL('../authoring/index.html', import.meta.url), 'utf8');
   const project = fromBake({ rows: 4, columns: 40, low: -5, high: 15, heights: [] },
     Array<number>(41 * 5).fill(6), 'resources-v1', 'Terrain');
