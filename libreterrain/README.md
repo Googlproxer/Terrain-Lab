@@ -13,3 +13,19 @@ The [import profile](<Fernwater Basin import.json>) supplies the initial scene l
 The profile shifts ground and lake surface up by 4 m to fit Scrapworks' elevation range. The lake surface moves from 4.8 m to 8.8 m, preserving water depth and terrain grades. If you replace the Sea node, update its node ID in the profile from the new [build manifest](fernwater-2m/build.json).
 
 After editing the terrain, rebake it in LibreTerrain and rerun the same command. If Fernwater is already the selected scene, the importer keeps the saved gameplay placements in that checkout. See the [Scrapworks authoring guide](../../scrapworks/tools/world/README.md#import-a-libreterrain-landscape) for layout authoring, terrain-only conversion, and restoring a backup.
+
+# Release Basin draft
+
+A 1024 × 1024 m base map for a possible release world. In the [authoring tool](../authoring/README.md), choose **Open project** and pick [Release Basin.project.json](<Release Basin.project.json>). It includes three lake pins and a provisional spawn in Hearth Valley. Opening the `release-basin-2m` build folder also works, but its unrounded heights are too large for the browser autosave.
+
+| Region | Position | Floor | Water |
+| --- | --- | --- | --- |
+| Hearth Valley (start) | South-west | 14 m | Hearth Lake, 12.2 m |
+| Lowmere | South-east | 10 m | Lowmere Lake, 8.2 m |
+| Rustwood | West | 26 m, with a 33 m bench | None |
+| Red Shelves | East | 36 m, with a 43 m step | None |
+| The Crown | Centre | 46 m | None |
+| High Tableland | North-west | 46 m | Small tarn, 44 m |
+| Cinder Flats | North-east | 20 m, with a 13 m sink | None |
+
+[Release Basin.lterrain](<Release Basin.lterrain>) holds the regions, passes and lake beds as labelled polygon nodes. Build at **513 × 513** samples. Heights already fit the game's 0–80 m range, so the [import profile](<Release Basin import.json>) has no vertical offset. Export a **Scrapworks layout** from Terrain Lab and pass it with `--layout` when importing.

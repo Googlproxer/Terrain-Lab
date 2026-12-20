@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "manifest": "release-basin-2m/build.json",
+  "height": {
+    "node": "n_001a",
+    "port": "out"
+  },
+  "heightOffsetM": 0,
+  "lakes": []
+}
