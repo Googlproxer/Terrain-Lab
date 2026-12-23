@@ -1,6 +1,10 @@
 # Terrain Authoring
 
-Run this standalone editor from the Terrain Lab checkout with Node 24 or newer.
+Use the [hosted authoring tool](https://googlproxer.github.io/Terrain-Lab/), which updates after each change to `main` passes its checks. It runs entirely in your browser and uploads nothing.
+
+Each address keeps its own draft in the browser. To move work between the hosted and local tools, use **Save project** in one and **Open project** in the other.
+
+To run it locally, use the Terrain Lab checkout with Node 24 or newer.
 
 ```powershell
 npm ci

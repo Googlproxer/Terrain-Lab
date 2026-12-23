@@ -4,7 +4,7 @@ Terrain Lab is a standalone terrain editor and a collection of restoration and g
 
 ## Standalone map authoring
 
-Run `npm run author` to paint a LibreTerrain heightfield and place a Scrapworks spawn and deposits of each Scrapworks resource. Its tree brushes mark dense forests, meadows and thinned paths. The [authoring guide](authoring/README.md) covers the LibreTerrain and Scrapworks handoffs.
+Open the [hosted authoring tool](https://googlproxer.github.io/Terrain-Lab/), or run `npm run author`, to paint a LibreTerrain heightfield and place a Scrapworks spawn and deposits of each Scrapworks resource. Its tree brushes mark dense forests, meadows and thinned paths. The [authoring guide](authoring/README.md) covers the LibreTerrain and Scrapworks handoffs.
 
 ## Run locally
 
@@ -44,7 +44,7 @@ npm run capture
 
 The local capture command serves the app for the duration of the run and writes the matched views under `docs/evidence/`. Set `TERRAIN_LAB_CHROMIUM` to use an existing Chromium executable. Pass an existing viewer URL to capture against that server.
 
-GitHub Actions runs the tests, both builds and the terrain editor check on every pull request and every push to `main`. `npm run compare` and `npm run capture` stay local. Put `[skip ci]` in the commit message of a documentation-only change to save the run.
+GitHub Actions runs the tests, both builds and the terrain editor check on every pull request and every push to `main`. `npm run compare` and `npm run capture` stay local. After a push to `main` passes, it publishes the map authoring tool to GitHub Pages. Put `[skip ci]` in the commit message of a documentation-only change to save the run.
 
 ### SeedRock samples
 
