@@ -46,7 +46,12 @@ aside section + section { border-top: 1px solid var(--edge); }
 .brushes, .paired { display: grid; gap: .4rem; grid-template-columns: 1fr 1fr; }
 .brushes { margin-bottom: 1rem; }
 .brushes button, .deposits button, .layout-panel [data-tool], .exports button { text-align: left; }
+.brushes button { padding-inline: .5rem; }
 .brushes button span { margin-right: .2rem; }
+.swatch { display: inline-block; width: .8rem; height: .8rem; border: 1px solid #14241b; border-radius: 3px; vertical-align: -.12rem; background: #6f8158; }
+.swatch.forest { background: #0f5a34; }
+.swatch.meadow { background: #f2d866; }
+.swatch.path { background: repeating-conic-gradient(#ff9d5c 0 25%, #6f8158 0 50%) 0 0 / 6px 6px; }
 .full { width: 100%; }
 .form-row { display: flex; justify-content: space-between; gap: .3rem; align-items: center; }
 .field { display: grid; gap: .35rem; margin-bottom: .65rem; }
@@ -100,6 +105,13 @@ canvas:focus-visible { outline-offset: -3px; }
 dialog { max-width: min(90vw,380px); background: var(--panel); border: 1px solid #71866e; color: #eff4e8; border-radius: 8px; padding: 1.25rem; }
 dialog::backdrop { background: #101d17bb; }
 dialog p { margin-bottom: .85rem; }
+/* Long tool panels scroll beside the map, so the whole map stays on screen. */
+@media (min-width: 761px) {
+  body { height: 100vh; min-height: 560px; }
+  .workspace { min-height: 0; }
+  .map-frame { min-height: 0; }
+  aside { min-height: 0; overflow-y: auto; }
+}
 @media (max-width: 1020px) {
   .workspace { grid-template-columns: 175px minmax(0,1fr) 207px; }
   aside { padding: 0 .65rem; }

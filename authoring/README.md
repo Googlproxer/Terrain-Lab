@@ -7,7 +7,7 @@ npm ci
 npm run author
 ```
 
-Open [the local authoring tool](http://127.0.0.1:4321/). It opens with Fernwater and its current spawn, scrap and coal markers on a fresh browser. **Save project** downloads the editable source heights, painted heights and markers. Use **Open project** to pick up where you left off. `npm run build:author` builds the standalone app to `authoring/dist`.
+Open [the local authoring tool](http://127.0.0.1:4321/). It opens with Fernwater and its current spawn, scrap and coal markers on a fresh browser. **Save project** downloads the editable source heights, painted heights, tree areas and markers. Use **Open project** to pick up where you left off. `npm run build:author` builds the standalone app to `authoring/dist`.
 
 ## Paint a LibreTerrain landscape
 
@@ -22,6 +22,23 @@ Open [the local authoring tool](http://127.0.0.1:4321/). It opens with Fernwater
 Choose **Add water body** and click the floor of a basin. Select the water pin and set **Water level (m)** in LibreTerrain's elevation units. The lake fills the connected low ground around its pin. Add another pin and set a different level for a separate basin, such as a hilltop lake. Drag a water pin to move it. The lake shape and any warnings update when you release the pin.
 
 The bundled Fernwater preview starts with Fernwater Lake. Editing a pin or level, adding a lake, or removing one makes the **Scrapworks layout** carry the map's complete water body list. Include every body you want in the imported map. Scrapworks fills each basin on the final LibreTerrain heightfield and applies the profile's elevation offset. Layouts with gameplay marker edits alone keep using the profile's water masks.
+
+## Paint forests, meadows and paths
+
+Pick a brush under **Trees**, set **Tree brush radius** and drag across the map. The brushes paint over pins, so you can clear the ground around the spawn or a deposit.
+
+| Brush | On restored land in Scrapworks |
+| --- | --- |
+| **Forest** | Dense trees, about 12 times the usual valley density |
+| **Meadow** | No trees |
+| **Path** | A few scattered trees, about half the usual valley density |
+| **Erase** | Back to the game's own scattering |
+
+Unpainted ground keeps the game's scattering: open woodland in valleys, fewer trees along shores, and none on rocky highlands. In Scrapworks, highland starts at about 14.6 m of elevation and lower on slopes. **Forest** and **Path** grow trees on highlands too. Painting **Path** across bare highland therefore adds a few trees, so use **Meadow** there to keep a route clear.
+
+Trees never grow in water or on ground steeper than about 20°, and the map fades **Forest** and **Path** paint there. Turn off **Tree areas** under **View** to see the terrain alone.
+
+Tree areas are saved in the project and exported with the **Scrapworks layout**. Importing the layout replaces the painted areas in the scene. Repainting trees does not invalidate existing saves.
 
 ## Place spawn and resources
 

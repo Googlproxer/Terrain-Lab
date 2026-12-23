@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { readHeightPng, readManifest, writeElevationExr } from '../authoring/formats.ts';
+import { paintTrees, takesTrees, treeAreaAt, treeAreas } from '../authoring/trees.ts';
 import { exportLayout, fromBake, markerIssue, markerKinds, paint, parseProject, place, projectWater,
   type MarkerKind } from '../authoring/project.ts';
 
@@ -46,6 +47,7 @@ test('exports snapped deposits and a single movable spawn in local metres', () =
     format: 'terrain-lab-layout', version: 1, worldId: 'map-v1', sizeM: [14, 8],
     spawn: { id: spawn.id, x: 3, z: 4 },
     deposits: [{ id: 'coal-1', x: 7, z: 3, resource: 'coal', quantity: 1000 }],
+    treeAreas: { columns: 7, rows: 4, runs: '28n' },
   });
 });
 
@@ -98,11 +100,46 @@ test('fills separate low and hilltop basins and exports their independent levels
 });
 
 test('migrates a saved one-level preview without adding a water override to the layout', () => {
-  const { authoredWater, waterBodies, ...project } = fromBake({ rows: 4, columns: 7, low: -5, high: 15, heights: [] },
+  const { authoredWater, waterBodies, trees, ...project } = fromBake({ rows: 4, columns: 7, low: -5, high: 15, heights: [] },
     Array<number>(40).fill(6), 'legacy-map', 'Terrain');
   const migrated = parseProject(JSON.stringify({ ...project, version: 1, water: 8,
     markers: [{ id: 'spawn-1', kind: 'spawn', x: 5, z: 5, quantity: 1000 }] }));
-  assert.equal(migrated.version, 2);
+  assert.equal(migrated.version, 3);
+  assert.deepEqual(migrated.trees, trees);
   assert.equal(migrated.waterBodies[0].levelM, 8);
   assert.equal(exportLayout(migrated).waterBodies, undefined);
+});
+
+test('paints forests, meadows and paths per tile and exports them as runs', async () => {
+  const html = await readFile(new URL('../authoring/index.html', import.meta.url), 'utf8');
+  for (const { tool } of treeAreas) assert.match(html, new RegExp(`data-tool="${tool}"`), `${tool} has a tool button`);
+  const project = fromBake({ rows: 3, columns: 8, low: -5, high: 40, heights: [] },
+    Array<number>(36).fill(6), 'woods', 'Woods');
+  project.markers = [place(project, 'spawn', [1, 1])];
+  assert.equal(paintTrees(project, [3, 3], { tool: 'forest', radius: 2 }), true);
+  assert.equal(paintTrees(project, [3, 3], { tool: 'forest', radius: 2 }), false);
+  assert.equal(paintTrees(project, [15, 5], { tool: 'meadow', radius: 1 }), true);
+  assert.equal(paintTrees(project, [16, 0], { tool: 'path', radius: 2 }), true);
+  assert.equal(treeAreaAt(project, [3.9, 5.9]).tool, 'forest');
+  assert.equal(treeAreaAt(project, [16, 6]).tool, 'meadow');
+  assert.deepEqual(exportLayout(project).treeAreas, { columns: 8, rows: 3, runs: '1n1f5n1p3f6n1f5n1m' });
+  assert.deepEqual(parseProject(JSON.stringify(project)), project);
+
+  paintTrees(project, [8, 3], { tool: 'unpaint', radius: 80 });
+  assert.equal(exportLayout(project).treeAreas.runs, '24n');
+  assert.throws(() => parseProject(JSON.stringify({ ...project, trees: [1] })), /tree areas/);
+  assert.throws(() => parseProject(JSON.stringify({ ...project, trees: project.trees.map(() => 9) })), /tree areas/);
+  const { trees, ...saved } = project;
+  assert.deepEqual(parseProject(JSON.stringify({ ...saved, version: 2 })), project, 'older projects open unpainted');
+});
+
+test('marks steep and wet ground that stays bare under forest paint', () => {
+  const columns = 6, rows = 3, stride = columns + 1;
+  const heights = Array.from({ length: stride * (rows + 1) }, (_, i) => [2, 2, 2, 6, 10, 10, 10][i % stride]);
+  const project = fromBake({ rows, columns, low: 0, high: 20, heights: [] }, heights, 'slope', 'Slope');
+  project.waterBodies = [{ id: 'pond', name: 'Pond', x: 1, z: 3, levelM: 3 }];
+  const water = projectWater(project);
+  assert.deepEqual([0, 2, 3, 5].map(column => takesTrees(project, water, column, 1)), [false, false, false, true]);
+  project.waterBodies = [];
+  assert.equal(takesTrees(project, projectWater(project), 0, 1), true);
 });

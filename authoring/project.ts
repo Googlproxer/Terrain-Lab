@@ -1,5 +1,6 @@
 import { clamp, heightAt, paintHeight, type GroundPoint, type HeightBrush } from '../shared/heightfield.ts';
 import type { SourceBake } from './formats.ts';
+import { encodeTrees, validTrees } from './trees.ts';
 import { lowestBasin, maxWaterBodies, waterPreview, type WaterBody, type WaterPreview } from './water.ts';
 
 /**
@@ -29,7 +30,7 @@ export interface Marker {
 
 export interface Project {
   format: 'terrain-lab-authoring';
-  version: 2;
+  version: 3;
   worldId: string;
   source: string;
   columns: number;
@@ -41,7 +42,12 @@ export interface Project {
   waterBodies: WaterBody[];
   authoredWater: boolean;
   markers: Marker[];
+  /** One entry per 2 m tile, lowest row first: an index into `treeAreas`. */
+  trees: number[];
 }
+
+type Version2 = Omit<Project, 'version' | 'trees'> & { version: 2 };
+type Version1 = Omit<Version2, 'version' | 'waterBodies' | 'authoredWater'> & { version: 1; water: number | null };
 
 export const labels = Object.fromEntries(Object.entries(markerKinds).map(([kind, { label }]) => [kind, label])) as
   Record<MarkerKind, string>;
@@ -49,18 +55,18 @@ export const validId = (id: unknown): id is string => typeof id === 'string' && 
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 const grid = (project: Project, heights = project.heights) => ({ ...project, spacing: 2, heights });
 
+const unpainted = ({ columns, rows }: Pick<Project, 'columns' | 'rows'>) => Array<number>(columns * rows).fill(0);
+
 export function fromBake(bake: SourceBake, heights: number[], worldId: string, source: string): Project {
-  return { format: 'terrain-lab-authoring', version: 2, worldId, source,
+  return { format: 'terrain-lab-authoring', version: 3, worldId, source,
     columns: bake.columns, rows: bake.rows, low: bake.low, high: bake.high,
-    base: heights, heights: heights.slice(), waterBodies: [], authoredWater: false, markers: [] };
+    base: heights, heights: heights.slice(), waterBodies: [], authoredWater: false, markers: [],
+    trees: unpainted(bake) };
 }
 
 export function parseProject(text: string): Project {
-  const p = JSON.parse(text) as Project | (Omit<Project, 'version' | 'waterBodies' | 'authoredWater'> & {
-    version: 1;
-    water: number | null;
-  }) | null;
-  if (p?.format !== 'terrain-lab-authoring' || (p.version !== 1 && p.version !== 2) || !validId(p.worldId) ||
+  const p = JSON.parse(text) as Project | Version2 | Version1 | null;
+  if (p?.format !== 'terrain-lab-authoring' || ![1, 2, 3].includes(p.version) || !validId(p.worldId) ||
     typeof p.source !== 'string' || ![p.columns, p.rows].every(n => Number.isInteger(n) && n > 0 && n <= 512) ||
     !finite(p.low) || !finite(p.high) || p.low >= p.high || (p.version === 1 && p.water !== null && !finite(p.water))) {
     throw new Error('Choose a Terrain Lab Authoring project.');
@@ -85,7 +91,7 @@ export function parseProject(text: string): Project {
   if (p.version === 1) {
     const { water, ...legacy } = p;
     const fernwater = p.worldId === 'fernwater-basin-v1';
-    return { ...legacy, version: 2, authoredWater: false, waterBodies: water === null ? [] : [{
+    return { ...legacy, version: 3, trees: unpainted(p), authoredWater: false, waterBodies: water === null ? [] : [{
       ...lowestBasin(p), id: fernwater ? 'fernwater-lake' : 'lake-1',
       name: fernwater ? 'Fernwater Lake' : 'Lake 1', levelM: water,
     }] };
@@ -99,6 +105,8 @@ export function parseProject(text: string): Project {
       body.x >= p.columns * 2 || body.z >= p.rows * 2) throw new Error('A water body has an invalid ID, level or pin.');
     ids.add(body.id);
   }
+  if (p.version === 2) return { ...p, version: 3, trees: unpainted(p) };
+  if (!validTrees(p.trees, p.columns * p.rows)) throw new Error('The project tree areas are invalid.');
   return p;
 }
 
@@ -175,5 +183,6 @@ export function exportLayout(project: Project) {
     ...(project.authoredWater && {
       waterBodies: project.waterBodies.map(({ id, x, z, levelM }) => ({ id, x, z, levelM })),
     }),
+    treeAreas: encodeTrees(project),
   };
 }
