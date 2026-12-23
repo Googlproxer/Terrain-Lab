@@ -39,18 +39,19 @@ npm test
 npm run build
 npx playwright install chromium --only-shell
 npm run test:editor
+npm run test:author
 npm run capture
 ```
 
 The local capture command serves the app for the duration of the run and writes the matched views under `docs/evidence/`. Set `TERRAIN_LAB_CHROMIUM` to use an existing Chromium executable. Pass an existing viewer URL to capture against that server.
 
-GitHub Actions runs the tests, both builds and the terrain editor check on every pull request and every push to `main`. `npm run compare` and `npm run capture` stay local. After a push to `main` passes, it publishes the map authoring tool to GitHub Pages. Put `[skip ci]` in the commit message of a documentation-only change to save the run.
+GitHub Actions runs the tests, both builds and the browser checks of the terrain editor and the map authoring tool on every pull request and every push to `main`. `npm run compare` and `npm run capture` stay local. After a push to `main` passes, it publishes the map authoring tool to GitHub Pages. Put `[skip ci]` in the commit message of a documentation-only change to save the run.
 
 ### Coverage
 
-`npm run test:coverage` runs the unit tests and the terrain editor check, prints a table for Terrain Lab, the map authoring tool and the tools, and writes a browsable report to `coverage/report/index.html`. Each CI run shows the same table in its summary and keeps the report for seven days as the `coverage-report` download.
+`npm run test:coverage` runs the unit tests and both browser checks, prints a table for Terrain Lab, the map authoring tool and the tools, and writes a browsable report to `coverage/report/index.html`. Each CI run shows the same table in its summary and keeps the report for seven days as the `coverage-report` download.
 
-A line counts as covered when either the unit tests or the editor check runs it. Files that neither loads count as uncovered. The local-only capture and SeedRock scripts and the test scripts themselves are left out. Coverage is informational and has no minimum.
+A line counts as covered when either the unit tests or a browser check runs it. Files that none of them loads count as uncovered. The local-only capture and SeedRock scripts and the test scripts themselves are left out. Coverage is informational and has no minimum.
 
 ### SeedRock samples
 

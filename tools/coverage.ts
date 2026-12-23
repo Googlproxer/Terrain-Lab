@@ -1,15 +1,14 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { appendFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, matchesGlob } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MCR, type CoverageFile } from 'monocart-coverage-reports';
 import { transformWithOxc } from 'vite';
 
-// Runs the unit tests and the editor check, then reports on both. CI runs each part as its own step.
+// Runs the unit tests and both browser checks, then reports on them together. CI runs each part as its own step.
 const root = fileURLToPath(new URL('..', import.meta.url));
-const unit = join(root, 'coverage/raw/unit');
-const editor = join(root, 'coverage/raw/editor');
+const raw = (part: string) => join(root, 'coverage/raw', part);
 const metrics = ['lines', 'statements', 'functions', 'branches'] as const;
 const areas = [
   { name: 'Terrain Lab', includes: ['src/**/*.ts', 'shared/**/*.ts'] },
@@ -17,8 +16,8 @@ const areas = [
   { name: 'Tools', includes: ['tools/**/*.ts'] },
 ];
 // Build settings, this report, and the scripts that need a browser or a separate checkout.
-const excluded = ['authoring/vite.config.ts', 'authoring/dist/**', 'tools/coverage.ts', 'tools/check-editor.ts',
-  'tools/capture.ts', 'tools/seedrock.ts'];
+const excluded = ['authoring/vite.config.ts', 'authoring/dist/**', 'tools/coverage.ts', 'tools/browser-check.ts',
+  'tools/check-*.ts', 'tools/capture.ts', 'tools/seedrock.ts'];
 
 const matches = (path: string, globs: string[]) => globs.some(glob => matchesGlob(path, glob));
 const inScope = (path: string) => !matches(path, excluded) && areas.some(area => matches(path, area.includes));
@@ -68,9 +67,10 @@ async function report() {
       },
     },
   });
-  await coverage.addFromDir(unit);
-  for (const page of ['before-reload', 'after-reload'])
-    await coverage.add(JSON.parse(await readFile(join(editor, `${page}.json`), 'utf8')));
+  await coverage.addFromDir(raw('unit'));
+  for (const part of ['editor', 'author'])
+    for (const page of await readdir(raw(part)))
+      await coverage.add(JSON.parse(await readFile(join(raw(part), page), 'utf8')));
   const results = await coverage.generate();
   assert.ok(results, 'No coverage was collected');
   const summary = summarise(results.files);
@@ -79,20 +79,23 @@ async function report() {
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, summary);
 }
 
+async function browserCheck(part: string, script: string) {
+  await rm(raw(part), { recursive: true, force: true });
+  run([script], { TERRAIN_LAB_COVERAGE: raw(part) });
+}
+
 const parts = {
   async unit() {
-    await rm(unit, { recursive: true, force: true });
-    await mkdir(unit, { recursive: true });
-    run(['--import', 'monocart-coverage-reports/register', '--test', 'tests/*.test.ts'], { NODE_V8_COVERAGE: unit });
+    await rm(raw('unit'), { recursive: true, force: true });
+    await mkdir(raw('unit'), { recursive: true });
+    run(['--import', 'monocart-coverage-reports/register', '--test', 'tests/*.test.ts'], { NODE_V8_COVERAGE: raw('unit') });
   },
-  async editor() {
-    await rm(editor, { recursive: true, force: true });
-    run(['tools/check-editor.ts'], { TERRAIN_LAB_COVERAGE: editor });
-  },
+  editor: () => browserCheck('editor', 'tools/check-editor.ts'),
+  author: () => browserCheck('author', 'tools/check-authoring.ts'),
   report,
 };
 
 const [part] = process.argv.slice(2);
 if (part === undefined) for (const step of Object.values(parts)) await step();
 else if (part in parts) await parts[part as keyof typeof parts]();
-else throw new Error('Usage: node tools/coverage.ts [unit|editor|report]');
+else throw new Error('Usage: node tools/coverage.ts [unit|editor|author|report]');

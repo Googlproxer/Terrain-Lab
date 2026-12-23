@@ -12,6 +12,7 @@
     "build": "tsc --noEmit && vite build",
     "test": "node --test tests/*.test.ts",
     "test:editor": "node tools/check-editor.ts",
+    "test:author": "node tools/check-authoring.ts",
     "test:coverage": "node tools/coverage.ts",
     "capture": "node tools/capture.ts",
     "seedrock": "node tools/seedrock.ts"

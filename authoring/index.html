@@ -23,7 +23,7 @@
     <aside class="brush-panel" aria-label="Elevation tools">
       <section>
         <h2>Elevation</h2>
-        <div class="brushes" aria-label="Map tools">
+        <div class="brushes" role="group" aria-label="Map tools">
           <button type="button" data-tool="raise" aria-pressed="false"><span aria-hidden="true">↟</span>Raise</button>
           <button type="button" data-tool="lower" aria-pressed="false"><span aria-hidden="true">↡</span>Lower</button>
           <button type="button" data-tool="flatten" aria-pressed="false"><span aria-hidden="true">⎯</span>Flatten</button>
@@ -42,7 +42,7 @@
       </section>
       <section aria-labelledby="trees-heading">
         <h2 id="trees-heading">Trees</h2>
-        <div class="brushes" aria-label="Tree tools">
+        <div class="brushes" role="group" aria-label="Tree tools">
           <button type="button" data-tool="forest" aria-pressed="false"><span class="swatch forest" aria-hidden="true"></span>Forest</button>
           <button type="button" data-tool="meadow" aria-pressed="false"><span class="swatch meadow" aria-hidden="true"></span>Meadow</button>
           <button type="button" data-tool="path" aria-pressed="false"><span class="swatch path" aria-hidden="true"></span>Path</button>
@@ -61,7 +61,7 @@
       <section aria-labelledby="water-heading">
         <h2 id="water-heading">Water bodies</h2>
         <button type="button" class="full" data-tool="add-water" aria-pressed="false">Add water body</button>
-        <div id="water-list" aria-label="Water bodies"></div>
+        <div id="water-list" role="group" aria-label="Water bodies"></div>
         <p class="hint" id="water-export-note" hidden>The layout will use these water bodies in Scrapworks.</p>
         <div id="water-selection" hidden>
           <label class="field" for="water-name">Name<input id="water-name" maxlength="80"></label>
@@ -74,11 +74,11 @@
     <section class="atlas" aria-labelledby="map-name">
       <header class="map-heading">
         <div><h2 id="map-name">Terrain map</h2><p id="summary">2 m heightfield</p></div>
-        <div class="zoom" aria-label="Map controls"><button type="button" data-tool="select" aria-pressed="true">Select</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="zoom-in" aria-label="Zoom in">+</button></div>
+        <div class="zoom" role="group" aria-label="Map controls"><button type="button" data-tool="select" aria-pressed="true">Select</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="zoom-in" aria-label="Zoom in">+</button></div>
       </header>
       <div class="map-frame">
         <canvas id="terrain-map" aria-label="Terrain map" aria-describedby="map-keys" tabindex="0"></canvas>
-        <span class="north" aria-label="North is up">↑ <b>N</b></span>
+        <span class="north" role="img" aria-label="North is up">↑ <b>N</b></span>
         <div class="empty" id="empty"><p>Open a LibreTerrain build to begin.</p><span>Choose the folder containing build.json and the PNG 16 heightfield.</span></div>
       </div>
       <div class="map-footer"><span id="map-keys">Click pins to select. Drag pins to move. Arrows move cursor. Enter uses the tool. Right-drag pans.</span><span id="readout">X — &nbsp; Z — &nbsp; Elevation — &nbsp; Trees —</span></div>
@@ -97,7 +97,7 @@
           <button type="button" data-tool="lithium-salt" aria-pressed="false"><span class="key lithium-salt" aria-hidden="true">Li</span>Lithium salt</button>
           <button type="button" data-tool="tourmaline" aria-pressed="false"><span class="key tourmaline" aria-hidden="true">Tu</span>Tourmaline</button>
         </div>
-        <div id="markers" aria-label="Placed markers"></div>
+        <div id="markers" role="group" aria-label="Placed markers"></div>
         <p id="layout-review" class="layout-warning" hidden></p>
         <div id="selection" hidden>
           <p id="marker-position"></p>

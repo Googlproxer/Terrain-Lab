@@ -631,12 +631,13 @@ async function openFernwater() {
   }));
   project = next;
   syncProject();
-  say('Fernwater ready for authoring.');
+  say(draftLost ? 'The local draft could not be restored. Fernwater is open instead.' : 'Fernwater ready for authoring.');
 }
+let draftLost = false;
 try {
   const draft = localStorage.getItem(draftKey);
   if (draft) project = parseProject(draft);
-} catch { say('The local draft could not be restored.'); }
+} catch { draftLost = true; }
 syncProject();
 if (!project) void load(openFernwater);
 else say('Local authoring draft restored.');
