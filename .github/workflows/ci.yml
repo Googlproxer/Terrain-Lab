@@ -44,8 +44,35 @@ jobs:
       - name: Typecheck and build the map authoring tool
         run: npm run build:author
 
+      # The deploy job publishes this same build, so it is only needed from main.
+      - name: Upload the authoring tool for GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: authoring/dist
+          retention-days: 1
+
       - name: Install Chromium and Linux browser dependencies
         run: npx playwright install --with-deps chromium --only-shell
 
       - name: Check the terrain editor and its accessibility in Chromium
         run: npm run test:editor
+
+  # Publishes the map authoring tool that `validate` already built. The build uses
+  # relative URLs, so it works under Pages' /<repository>/ path unchanged.
+  deploy:
+    name: Publish the map authoring tool
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v5
