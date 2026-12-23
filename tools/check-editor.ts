@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Page } from 'playwright';
 import type { AxeResults } from 'axe-core';
@@ -13,6 +14,8 @@ const server = existing ? undefined : await createServer({ server: { host: '127.
 await server?.listen();
 const origin = existing ?? server?.resolvedUrls?.local[0];
 assert.ok(origin);
+// tools/coverage.ts sets this to collect what the editor runs in the browser.
+const coverage = process.env.TERRAIN_LAB_COVERAGE;
 const projectDigest = (text: string) => createHash('sha256').update(JSON.stringify(parseProject(text))).digest('hex');
 
 async function axes(page: Page, mode: string) {
@@ -26,6 +29,17 @@ async function axes(page: Page, mode: string) {
 
 async function settle(page: Page) {
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+}
+
+async function recordCoverage(page: Page, name: string) {
+  if (!coverage) return;
+  // File URLs let the report merge these scripts with the same files run by the unit tests.
+  const scripts = (await page.coverage.stopJSCoverage()).flatMap(script => {
+    const path = script.url.startsWith(origin!) ? new URL(script.url).pathname : '';
+    return /^\/(src|shared)\/.+\.ts$/.test(path) ? [{ ...script, url: new URL(`..${path}`, import.meta.url).href }] : [];
+  });
+  await mkdir(coverage, { recursive: true });
+  await writeFile(join(coverage, `${name}.json`), JSON.stringify(scripts));
 }
 
 try {
@@ -52,6 +66,7 @@ try {
       await page.mouse.up();
       await settle(page);
     }
+    if (coverage) await page.coverage.startJSCoverage();
     await page.goto(origin);
     await wait(/Ready to paint/);
     await page.addScriptTag({ path: fileURLToPath(import.meta.resolve('axe-core/axe.min.js')) });
@@ -124,6 +139,9 @@ try {
     const output = new URL('../docs/evidence/', import.meta.url);
     await mkdir(output, { recursive: true });
     await page.screenshot({ path: fileURLToPath(new URL('17-terrain-editor.png', output)), fullPage: true });
+    // The browser drops what the first page ran once it reloads.
+    await recordCoverage(page, 'before-reload');
+    if (coverage) await page.coverage.startJSCoverage();
     await page.reload();
     await wait(/Local draft restored/);
     assert.equal(projectDigest(await saved()), projectDigest(final));
@@ -189,6 +207,7 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await axes(page, 'editor mobile');
     assert.deepEqual(errors, []);
+    await recordCoverage(page, 'after-reload');
     console.log('Verified height brushes, cliff editing and plateau fit, generation, undo/redo, files, export and accessibility.');
   } finally {
     await browser.close();

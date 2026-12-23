@@ -46,6 +46,12 @@ The local capture command serves the app for the duration of the run and writes 
 
 GitHub Actions runs the tests, both builds and the terrain editor check on every pull request and every push to `main`. `npm run compare` and `npm run capture` stay local. After a push to `main` passes, it publishes the map authoring tool to GitHub Pages. Put `[skip ci]` in the commit message of a documentation-only change to save the run.
 
+### Coverage
+
+`npm run test:coverage` runs the unit tests and the terrain editor check, prints a table for Terrain Lab, the map authoring tool and the tools, and writes a browsable report to `coverage/report/index.html`. Each CI run shows the same table in its summary and keeps the report for seven days as the `coverage-report` download.
+
+A line counts as covered when either the unit tests or the editor check runs it. Files that neither loads count as uncovered. The local-only capture and SeedRock scripts and the test scripts themselves are left out. Coverage is informational and has no minimum.
+
 ### SeedRock samples
 
 The rock experiment uses the pinned upstream 1.3.0 source, Three.js 0.184.0 and the upstream GLB exporter. The source checkout stays in the ignored scratch directory.
