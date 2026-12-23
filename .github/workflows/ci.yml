@@ -35,7 +35,7 @@ jobs:
         run: npm ci
 
       - name: Test terrain, cliffs, bakes and LibreTerrain handoffs
-        run: npm test
+        run: npm run test:coverage unit
 
       # Both builds typecheck first; the root one also covers tools and tests.
       - name: Typecheck and build Terrain Lab
@@ -56,7 +56,18 @@ jobs:
         run: npx playwright install --with-deps chromium --only-shell
 
       - name: Check the terrain editor and its accessibility in Chromium
-        run: npm run test:editor
+        run: npm run test:coverage editor
+
+      - name: Summarize coverage
+        run: npm run test:coverage report
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: coverage/report/
+          if-no-files-found: error
+          retention-days: 7
 
   # Publishes the map authoring tool that `validate` already built. The build uses
   # relative URLs, so it works under Pages' /<repository>/ path unchanged.
