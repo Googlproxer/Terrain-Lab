@@ -143,3 +143,33 @@ test('marks steep and wet ground that stays bare under forest paint', () => {
   project.waterBodies = [];
   assert.equal(takesTrees(project, projectWater(project), 0, 1), true);
 });
+
+test('rejects LibreTerrain builds and height images it cannot read', async () => {
+  const folder = new URL('../libreterrain/fernwater-2m/', import.meta.url);
+  const text = await readFile(new URL('build.json', folder), 'utf8');
+  const build = JSON.parse(text);
+  for (const change of [{ generator: 'Other' }, { resolution: [129] }, { world_size_m: [512, 512] }, { height_range_m: [5, 5] }, { files: null }])
+    assert.throws(() => readManifest(JSON.stringify({ ...build, ...change })), /2 m spacing/, JSON.stringify(change));
+  assert.throws(() => readManifest(JSON.stringify({ ...build, files: [] })), /PNG 16 export/);
+
+  const manifest = readManifest(text);
+  const png = Uint8Array.from(await readFile(new URL('sea-n_0023_height_129.png', folder)));
+  await assert.rejects(readHeightPng(png.buffer, { ...manifest, columns: 64 }), /matching, non-interlaced/);
+  await assert.rejects(readHeightPng(png.slice(0, -12).buffer, manifest), /incomplete/);
+  await assert.rejects(readHeightPng(png.slice(0, 2000).buffer, manifest), /incomplete/);
+});
+
+test('rejects projects with broken heights, water or markers', () => {
+  const project = fromBake({ rows: 4, columns: 7, low: -5, high: 15, heights: [] },
+    Array<number>(40).fill(6), 'map-v1', 'Terrain');
+  const lake = { id: 'lake-1', name: 'Lake', x: 3, z: 3, levelM: 7 };
+  const reject = (change: object, message: RegExp) =>
+    assert.throws(() => parseProject(JSON.stringify({ ...project, ...change })), message, JSON.stringify(change));
+  reject({ heights: project.heights.slice(1) }, /heightfield/);
+  reject({ heights: project.heights.map(() => 16) }, /heightfield/);
+  reject({ markers: {} }, /marker list/);
+  reject({ waterBodies: Array(33).fill(lake) }, /water body list/);
+  for (const change of [{ name: ' ' }, { x: 4 }, { x: 15 }, { levelM: null }]) reject({ waterBodies: [{ ...lake, ...change }] }, /water body has/);
+  reject({ waterBodies: [lake, lake] }, /water body has/);
+  assert.deepEqual(parseProject(JSON.stringify({ ...project, waterBodies: [lake] })).waterBodies, [lake]);
+});

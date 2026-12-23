@@ -58,6 +58,9 @@ jobs:
       - name: Check the terrain editor and its accessibility in Chromium
         run: npm run test:coverage editor
 
+      - name: Check the map authoring tool and its accessibility in Chromium
+        run: npm run test:coverage author
+
       - name: Summarize coverage
         run: npm run test:coverage report
 
