@@ -44,6 +44,8 @@ npm run capture
 
 The local capture command serves the app for the duration of the run and writes the matched views under `docs/evidence/`. Set `TERRAIN_LAB_CHROMIUM` to use an existing Chromium executable. Pass an existing viewer URL to capture against that server.
 
+GitHub Actions runs the tests, both builds and the terrain editor check on every pull request and every push to `main`. `npm run compare` and `npm run capture` stay local. Put `[skip ci]` in the commit message of a documentation-only change to save the run.
+
 ### SeedRock samples
 
 The rock experiment uses the pinned upstream 1.3.0 source, Three.js 0.184.0 and the upstream GLB exporter. The source checkout stays in the ignored scratch directory.
