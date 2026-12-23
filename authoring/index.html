@@ -40,9 +40,22 @@
           <button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button>
         </div>
       </section>
+      <section aria-labelledby="trees-heading">
+        <h2 id="trees-heading">Trees</h2>
+        <div class="brushes" aria-label="Tree tools">
+          <button type="button" data-tool="forest" aria-pressed="false"><span class="swatch forest" aria-hidden="true"></span>Forest</button>
+          <button type="button" data-tool="meadow" aria-pressed="false"><span class="swatch meadow" aria-hidden="true"></span>Meadow</button>
+          <button type="button" data-tool="path" aria-pressed="false"><span class="swatch path" aria-hidden="true"></span>Path</button>
+          <button type="button" data-tool="unpaint" aria-pressed="false"><span class="swatch" aria-hidden="true"></span>Erase</button>
+        </div>
+        <div class="form-row"><label for="tree-radius">Tree brush radius</label><output id="tree-radius-value" for="tree-radius">12 m</output></div>
+        <input id="tree-radius" type="range" min="2" max="80" step="1" value="12">
+        <p class="hint">Forest is dense, Meadow has no trees and Path has a few. Faded paint is too steep or wet for trees.</p>
+      </section>
       <section>
         <h2>View</h2>
         <label class="check"><input id="contours" type="checkbox" checked> 5 m contours</label>
+        <label class="check"><input id="show-trees" type="checkbox" checked> Tree areas</label>
         <label class="check"><input id="original" type="checkbox"> Original elevation</label>
       </section>
       <section aria-labelledby="water-heading">
@@ -68,7 +81,7 @@
         <span class="north" aria-label="North is up">↑ <b>N</b></span>
         <div class="empty" id="empty"><p>Open a LibreTerrain build to begin.</p><span>Choose the folder containing build.json and the PNG 16 heightfield.</span></div>
       </div>
-      <div class="map-footer"><span id="map-keys">Click pins to select. Drag pins to move. Arrows move cursor. Enter uses the tool. Right-drag pans.</span><span id="readout">X — &nbsp; Z — &nbsp; Elevation —</span></div>
+      <div class="map-footer"><span id="map-keys">Click pins to select. Drag pins to move. Arrows move cursor. Enter uses the tool. Right-drag pans.</span><span id="readout">X — &nbsp; Z — &nbsp; Elevation — &nbsp; Trees —</span></div>
     </section>
     <aside class="layout-panel" aria-label="Scrapworks layout">
       <section>

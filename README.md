@@ -4,7 +4,7 @@ Terrain Lab is a standalone terrain editor and a collection of restoration and g
 
 ## Standalone map authoring
 
-Run `npm run author` to paint a LibreTerrain heightfield and place a Scrapworks spawn and deposits of each Scrapworks resource. The [authoring guide](authoring/README.md) covers the LibreTerrain and Scrapworks handoffs.
+Run `npm run author` to paint a LibreTerrain heightfield and place a Scrapworks spawn and deposits of each Scrapworks resource. Its tree brushes mark dense forests, meadows and thinned paths. The [authoring guide](authoring/README.md) covers the LibreTerrain and Scrapworks handoffs.
 
 ## Run locally
 

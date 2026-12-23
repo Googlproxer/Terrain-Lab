@@ -1,5 +1,6 @@
 import { clamp, type GroundPoint } from '../shared/heightfield.ts';
 import { markerKinds, type Project } from './project.ts';
+import { takesTrees, treeAreas, type TreeTool } from './trees.ts';
 import type { WaterPreview } from './water.ts';
 
 export interface MapSelection {
@@ -7,11 +8,20 @@ export interface MapSelection {
   id: string;
 }
 
+/** Map tints for the painted areas. The path tint covers every other tile, so it reads as thinner. */
+const treeTints: Record<TreeTool, readonly [red: number, green: number, blue: number, alpha: number]> = {
+  unpaint: [0, 0, 0, 0],
+  forest: [6, 74, 40, 175],
+  meadow: [250, 220, 96, 140],
+  path: [255, 150, 80, 215],
+};
 
 export function makeMap(canvas: HTMLCanvasElement, requestDraw: () => void) {
   const ctx = canvas.getContext('2d')!;
   const terrain = document.createElement('canvas');
   const raster = terrain.getContext('2d')!;
+  const cover = document.createElement('canvas');
+  const coverRaster = cover.getContext('2d')!;
   let zoom = 1, panX = 0, panY = 0;
   let view = { left: 0, top: 0, scale: 1, width: 1, depth: 1 };
 
@@ -68,6 +78,23 @@ export function makeMap(canvas: HTMLCanvasElement, requestDraw: () => void) {
     raster.putImageData(picture, 0, 0);
   }
 
+  function bakeTrees(project: Project, water: WaterPreview) {
+    const { columns, rows, trees } = project;
+    cover.width = columns;
+    cover.height = rows;
+    const picture = coverRaster.createImageData(columns, rows);
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        const { tool } = treeAreas[trees[row * columns + column]];
+        if (tool === 'unpaint' || (tool === 'path' && (row + column) % 2)) continue;
+        const [red, green, blue, alpha] = treeTints[tool];
+        const faded = tool !== 'meadow' && !takesTrees(project, water, column, row);
+        picture.data.set([red, green, blue, faded ? alpha * .3 : alpha], ((rows - 1 - row) * columns + column) * 4);
+      }
+    }
+    coverRaster.putImageData(picture, 0, 0);
+  }
+
   function point(event: Pick<PointerEvent, 'clientX' | 'clientY'>): GroundPoint {
     const box = canvas.getBoundingClientRect();
     return [(event.clientX - box.left - view.left) / view.scale,
@@ -76,7 +103,7 @@ export function makeMap(canvas: HTMLCanvasElement, requestDraw: () => void) {
 
   function draw(project: Project | null, cursor: GroundPoint | null, radius: number,
     selected: MapSelection | null, warnings: ReadonlyMap<string, string>,
-    drag: { pin: MapSelection; position?: GroundPoint } | null) {
+    drag: { pin: MapSelection; position?: GroundPoint } | null, showTrees: boolean) {
     hits = [];
     const { width, height } = canvas.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
@@ -94,6 +121,12 @@ export function makeMap(canvas: HTMLCanvasElement, requestDraw: () => void) {
     const x = (value: number) => left + value * scale;
     const y = (value: number) => top + (mapD - value) * scale;
     ctx.drawImage(terrain, left, top, mapW * scale, mapD * scale);
+    if (showTrees) {
+      // Keep painted tiles crisp when zoomed in. Smooth the path checks once tiles near pixel size.
+      ctx.imageSmoothingEnabled = scale * dpr < 2;
+      ctx.drawImage(cover, left, top, mapW * scale, mapD * scale);
+      ctx.imageSmoothingEnabled = true;
+    }
     ctx.strokeStyle = '#8c9d83';
     ctx.lineWidth = 1;
     ctx.strokeRect(left, top, mapW * scale, mapD * scale);
@@ -156,7 +189,7 @@ export function makeMap(canvas: HTMLCanvasElement, requestDraw: () => void) {
   const resize = new ResizeObserver(requestDraw);
   resize.observe(canvas);
   return {
-    bake, draw, point,
+    bake, bakeTrees, draw, point,
     hit([x, z]: GroundPoint) {
       const px = view.left + x * view.scale, py = view.top + (view.depth - z) * view.scale;
       let selected: MapSelection | null = null, nearest = Infinity;
