@@ -74,14 +74,25 @@
     <section class="atlas" aria-labelledby="map-name">
       <header class="map-heading">
         <div><h2 id="map-name">Terrain map</h2><p id="summary">2 m heightfield</p></div>
+        <div class="plan-view"><label for="plan-view">Colour by</label><select id="plan-view">
+          <option value="none">Terrain only</option>
+          <option value="foot">Distance on foot</option>
+          <option value="buggy">Time by buggy</option>
+          <option value="regions">Regions</option>
+          <option value="level">Level ground</option>
+          <option value="highland">Highland</option>
+          <option value="water">Distance to water</option>
+        </select></div>
+        <button type="button" id="check-summary">Map check: working…</button>
         <div class="zoom" role="group" aria-label="Map controls"><button type="button" data-tool="select" aria-pressed="true">Select</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="zoom-in" aria-label="Zoom in">+</button></div>
       </header>
       <div class="map-frame">
         <canvas id="terrain-map" aria-label="Terrain map" aria-describedby="map-keys" tabindex="0"></canvas>
         <span class="north" role="img" aria-label="North is up">↑ <b>N</b></span>
+        <div class="plan-key" id="plan-key" hidden><p id="plan-note"></p><ul id="plan-legend"></ul></div>
         <div class="empty" id="empty"><p>Open a LibreTerrain build to begin.</p><span>Choose the folder containing build.json and the PNG 16 heightfield.</span></div>
       </div>
-      <div class="map-footer"><span id="map-keys">Click pins to select. Drag pins to move. Arrows move cursor. Enter uses the tool. Right-drag pans.</span><span id="readout">X — &nbsp; Z — &nbsp; Elevation — &nbsp; Trees —</span></div>
+      <div class="map-footer"><span id="map-keys">Click pins to select. Drag pins to move. Arrows move cursor. Enter uses the tool. Right-drag pans.</span><span id="readout">X — &nbsp; Z — &nbsp; Elevation — &nbsp; Trees —</span><span id="plan-readout">From spawn: on foot —, buggy — &nbsp; Water —</span></div>
     </section>
     <aside class="layout-panel" aria-label="Scrapworks layout">
       <section>
@@ -105,6 +116,18 @@
           <label class="field" id="quantity-field" for="quantity">Quantity<input id="quantity" type="number" min="1" step="1"></label>
           <div class="paired"><button id="move">Move</button><button id="remove">Remove</button></div>
         </div>
+      </section>
+      <section id="map-check" aria-labelledby="check-heading">
+        <h2 id="check-heading">Map check</h2>
+        <p class="hint">Updates as you edit. Pick a rule to see it on the map.</p>
+        <ul id="check-rows"></ul>
+      </section>
+      <section aria-labelledby="garden-heading">
+        <h2 id="garden-heading">Garden preview</h2>
+        <div class="field"><label for="garden-kind">Greenhouse</label><select id="garden-kind"></select></div>
+        <button type="button" class="full" data-tool="garden" aria-pressed="false">Place garden</button>
+        <p class="hint" id="garden-facts"></p>
+        <div class="paired"><button type="button" id="show-garden" disabled>Zoom to it</button><button type="button" id="remove-garden" disabled>Remove garden</button></div>
       </section>
       <section class="exports">
         <h2>Export</h2>

@@ -303,6 +303,94 @@ await checkPage({
   await waterBodies.getByText('Lake 2').click();
   await axes('selected lake');
 
+  // Map check. The test map has no spawn at first, then one with everything it needs but far resources.
+  const summary = page.locator('#check-summary'), rule = (id: string) => page.locator(`[data-check="${id}"]`);
+  const ruleState = (id: string, text: RegExp) => rule(id).getByText(text).waitFor();
+  const wetMap = await saved();
+  await openMap(testMap());
+  await ruleState('start-zone', /Place a spawn to check this/);
+  assert.equal(await page.locator('#check-rows > li').count(), 8);
+  await button('Place spawn').click();
+  await click([60, 60]);
+  await ruleState('start-zone', /No scrap or water within 130 m/);
+  await page.locator('[data-tool="scrap"]').click();
+  await click([50, 70]);
+  await button('Add water body').click();
+  await click(hollow);
+  await enter('Water level (m)', '8');
+  await ruleState('start-zone', /Scrap, water and [\d,]+ m² of level ground/);
+  await ruleState('garden', /Right beside the spawn|Nearest is \d+ m from the spawn/);
+  await page.locator('[data-tool="tourmaline"]').click();
+  await click([70, 80]);
+  await ruleState('used', /Nothing uses tourmaline yet/);
+  await summary.getByText(/^Map check: \d of 8 pass$/).waitFor();
+  await summary.click();
+  await page.mouse.move(5, 5);
+  const unmarked = await picture();
+  await rule('used').click();
+  assert.equal(await rule('used').getAttribute('aria-pressed'), 'true');
+  assert.notEqual(await picture(), unmarked, 'the map shows where a rule fails');
+  await axes('marked rule');
+  await rule('used').click();
+  assert.equal(await picture(), unmarked);
+  await button('Undo').click();
+  await ruleState('used', /The game uses or will use them all/);
+  await button('Redo').click();
+  await ruleState('used', /Nothing uses tourmaline yet/);
+
+  // A rule on a zoomed map brings its places into view.
+  await page.mouse.move(...await screen([10, 10]));
+  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -100);
+  await rule('used').click();
+  await settle();
+  const frame = await canvas.boundingBox();
+  assert.ok(frame);
+  await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
+  await settle();
+  assert.match(await readout.textContent() ?? '', /^X (69|70|71|72)\.\d m +Z (79|80|81|82)\.\d m/);
+  await rule('used').click();
+  await button('Fit').click();
+
+  // Planning views.
+  const planReadout = page.locator('#plan-readout'), planView = field('Colour by');
+  await page.mouse.move(...await screen([60, 90]));
+  await settle();
+  assert.match(await planReadout.textContent() ?? '', /^From spawn: on foot (28|30|32) m, (9|10|11) s, buggy [23] s +Water \d+ m$/);
+  await page.mouse.move(5, 5);
+  const pictures = new Set([await picture()]);
+  for (const view of ['Distance on foot', 'Time by buggy', 'Regions', 'Level ground', 'Highland', 'Distance to water']) {
+    await planView.selectOption(view);
+    pictures.add(await picture());
+    assert.equal(await page.locator('#plan-key').isVisible(), true);
+    if (view === 'Distance on foot') await axes('planning view');
+  }
+  assert.equal(pictures.size, 7, 'every view looks different');
+  await planView.selectOption('Terrain only');
+  assert.ok(pictures.has(await picture()));
+
+  // Garden preview.
+  const garden = page.locator('#garden-facts');
+  assert.equal(await button('Remove garden').isDisabled(), true);
+  await button('Place garden').click();
+  await status(/Click or drag on the map to move the garden/);
+  await garden.getByText(/Restores [\d,]+ m² of land, 100% of its reach/).waitFor();
+  await button('Fit').click();
+  await click([33, 33]);
+  await garden.getByText(/The ground is too wet or steep for the building/).waitFor();
+  await drag([33, 33], [70, 40]);
+  await garden.getByText(/The building fits here/).waitFor();
+  const small = await garden.textContent();
+  await field('Greenhouse').selectOption('Heated greenhouse, 24 m');
+  assert.notEqual(await garden.textContent(), small);
+  await button('Zoom to it').click();
+  await axes('garden preview');
+  await button('Fit').click();
+  await button('Remove garden').click();
+  await status(/Garden preview removed/);
+  assert.equal((await saved()).markers.length, 3, 'the preview is not part of the map');
+  await openMap(wetMap);
+  await waterBodies.getByText('Lake 2').click();
+
   // Exports.
   assert.equal(await field('Scrapworks map ID').inputValue(), 'test-map');
   await enter('Scrapworks map ID', 'Not Valid');
@@ -413,4 +501,4 @@ await checkPage({
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await axes('mobile');
 });
-console.log('Verified heights, trees, deposits, lakes, views, keyboard use, drafts, files, exports and accessibility.');
+console.log('Verified heights, trees, deposits, lakes, views, the map check, planning views, gardens, keyboard use, drafts, files, exports and accessibility.');

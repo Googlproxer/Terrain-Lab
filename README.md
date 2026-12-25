@@ -4,7 +4,7 @@ Terrain Lab is a standalone terrain editor and a collection of restoration and g
 
 ## Standalone map authoring
 
-Open the [hosted authoring tool](https://googlproxer.github.io/Terrain-Lab/), or run `npm run author`, to paint a LibreTerrain heightfield and place a Scrapworks spawn and deposits of each Scrapworks resource. Its tree brushes mark dense forests, meadows and thinned paths. The [authoring guide](authoring/README.md) covers the LibreTerrain and Scrapworks handoffs.
+Open the [hosted authoring tool](https://googlproxer.github.io/Terrain-Lab/), or run `npm run author`, to paint a LibreTerrain heightfield and place a Scrapworks spawn and deposits of each Scrapworks resource. Its tree brushes mark dense forests, meadows and thinned paths. A live map check, travel times from the spawn and a garden preview help plan the layout. The [authoring guide](authoring/README.md) covers the LibreTerrain and Scrapworks handoffs.
 
 ## Run locally
 
@@ -46,6 +46,16 @@ npm run capture
 The local capture command serves the app for the duration of the run and writes the matched views under `docs/evidence/`. Set `TERRAIN_LAB_CHROMIUM` to use an existing Chromium executable. Pass an existing viewer URL to capture against that server.
 
 GitHub Actions runs the tests, both builds and the browser checks of the terrain editor and the map authoring tool on every pull request and every push to `main`. `npm run compare` and `npm run capture` stay local. After a push to `main` passes, it publishes the map authoring tool to GitHub Pages. Put `[skip ci]` in the commit message of a documentation-only change to save the run.
+
+### Keep up with Scrapworks
+
+The planning tools in the map authoring tool follow Scrapworks' rules for water, highland, building ground, trees and greenhouses. Compare them with a Scrapworks checkout that has its packages installed:
+
+```powershell
+npm run check:game -- "../scrapworks"
+```
+
+It rebuilds the map that the game ships and compares every tile, and the trees of about 150 gardens, with the game's own code. Run it after changing [game-rules.ts](shared/game-rules.ts) or the matching rules in Scrapworks. It stays local, because CI has no Scrapworks checkout.
 
 ### Coverage
 

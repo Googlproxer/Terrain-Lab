@@ -92,6 +92,8 @@ export function waterPreview(grid: BasinGrid, bodies: readonly WaterBody[]) {
   }
   return {
     issues, areas,
+    /** 1 for every tile the game counts as water, without the shoreline tiles around them. */
+    tiles: owners.map(owner => Math.min(owner, 1)),
     levelAt(x: number, z: number) {
       const col = Math.min(columns - 1, Math.floor(x / 2)), row = Math.min(rows - 1, Math.floor(z / 2));
       return bodies[shores[row * columns + col] - 1]?.levelM;
