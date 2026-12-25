@@ -3,6 +3,7 @@ import { readHeightPng, readManifest, writeElevationExr } from './formats.ts';
 import { makeMap, type MapSelection } from './map.ts';
 import { exportLayout, fromBake, isMarkerKind, labels, markerIssue, markerKinds, paint, parseProject, place, placeWater,
   projectWater, sample, validId, type Marker, type MarkerKind, type Project } from './project.ts';
+import { makePlanning } from './planning.ts';
 import { isTreeTool, paintTrees, treeAreaAt, treeAreas, type TreeTool } from './trees.ts';
 import { lowestBasin, maxWaterBodies, type WaterBody, type WaterPreview } from './water.ts';
 import fernwaterManifest from '../libreterrain/fernwater-2m/build.json?raw';
@@ -13,7 +14,7 @@ import fernwaterCoal from '../libreterrain/fernwater-scrapworks/nodes/coal-depos
 import fernwaterWorld from '../libreterrain/fernwater-scrapworks/nodes/world-settings.json';
 import fernwaterProfile from '../libreterrain/Fernwater Basin import.json';
 
-type Tool = HeightTool | TreeTool | MarkerKind | 'select' | 'sample' | 'move' | 'add-water' | 'move-water';
+type Tool = HeightTool | TreeTool | MarkerKind | 'select' | 'sample' | 'move' | 'add-water' | 'move-water' | 'garden';
 
 interface PinDrag {
   pin: MapSelection;
@@ -58,10 +59,12 @@ let stroke: {
   bake: () => void;
 } | null = null;
 let pan: { x: number; y: number } | null = null;
+let gardenDrag = false;
 let pinDrag: PinDrag | null = null;
 let busy = false, frame = 0, needsBake = true, needsTreeBake = true;
 const past: (Project | null)[] = [], future: (Project | null)[] = [];
 const map = makeMap(canvas, repaint);
+const planning = makePlanning(map, repaint, say);
 
 function say(message: string, error = false) {
   status.textContent = message;
@@ -92,8 +95,9 @@ function repaint() {
       needsTreeBake = false;
     }
     const brushRadius = heightTools.has(tool) ? radius.valueAsNumber : isTreeTool(tool) ? treeRadius.valueAsNumber : 0;
-    map.draw(project, pinDrag ? null : cursor, brushRadius, selection, warnings, pinDrag, showTrees.checked);
+    map.draw(project, pinDrag ? null : cursor, brushRadius, selection, warnings, pinDrag, showTrees.checked, planning.drawing());
     if (pinDrag) return;
+    field('plan-readout').textContent = planning.readout(cursor);
     const coords = field('readout');
     coords.textContent = project && cursor
       ? `X ${cursor[0].toFixed(1)} m   Z ${cursor[1].toFixed(1)} m   Elevation ${sample(project, cursor, original.checked).toFixed(2)} m   Trees ${treeAreaAt(project, cursor).label}`
@@ -123,6 +127,7 @@ function syncProject(previous: Project | null = null) {
   refresh();
   renderMarkers();
   renderWater();
+  planning.update(project, preview);
   if (terrainChanged) bake();
   else if (current.trees !== previous.trees) bakeTrees();
   else repaint();
@@ -170,6 +175,7 @@ function openProject(next: Project, message: string) {
   original.checked = false;
   setTool('select');
   map.reset();
+  planning.reset();
   commit(project, next, message);
 }
 
@@ -273,13 +279,14 @@ function at(event: PointerEvent) {
 
 function pinAt(point: GroundPoint) {
   // Tree areas often start at the spawn or a deposit, so tree brushes paint over pins.
-  return isTreeTool(tool) || tool === 'sample' || tool === 'move' || tool === 'move-water' ? null : map.hit(point);
+  return isTreeTool(tool) || tool === 'garden' || tool === 'sample' || tool === 'move' || tool === 'move-water' ? null : map.hit(point);
 }
 
 function use(point: GroundPoint) {
   if (!project || busy) return;
   const hit = pinAt(point);
   if (hit || tool === 'select') { select(hit); return; }
+  if (tool === 'garden') { planning.moveGarden(point); return; }
   if (tool === 'add-water') { useWater(point); return; }
   if (tool === 'move' || tool === 'move-water') {
     if (selection) movePin(selection, point);
@@ -399,7 +406,8 @@ canvas.addEventListener('pointerdown', event => {
     return;
   }
   use(point);
-  if (stroke) canvas.setPointerCapture(event.pointerId);
+  gardenDrag = tool === 'garden';
+  if (stroke || gardenDrag) canvas.setPointerCapture(event.pointerId);
   repaint();
 });
 canvas.addEventListener('pointermove', event => {
@@ -419,6 +427,7 @@ canvas.addEventListener('pointermove', event => {
   }
   cursor = at(event);
   if (cursor) lastPoint = cursor;
+  if (gardenDrag && cursor) planning.moveGarden(cursor);
   if (stroke && project && cursor) {
     const dabs = pointsBetween(stroke.last, cursor, Math.max(.75, stroke.radius / 4));
     for (const dab of dabs) stroke.changed = stroke.dab(dab) || stroke.changed;
@@ -429,16 +438,19 @@ canvas.addEventListener('pointermove', event => {
 canvas.addEventListener('pointerup', event => {
   if (pinDrag) { finishPinDrag(event, true); return; }
   pan = null;
+  gardenDrag = false;
   finishStroke();
 });
 canvas.addEventListener('lostpointercapture', event => {
   if (pinDrag) { finishPinDrag(event); return; }
   pan = null;
+  gardenDrag = false;
   finishStroke();
 });
 canvas.addEventListener('pointercancel', event => {
   if (pinDrag) { finishPinDrag(event); return; }
   pan = null;
+  gardenDrag = false;
   finishStroke(true);
 });
 canvas.addEventListener('pointerleave', () => { if (!stroke && !pinDrag) { cursor = null; repaint(); } });
@@ -481,7 +493,8 @@ canvas.addEventListener('keydown', event => {
 
 for (const control of toolButtons) control.addEventListener('click', () => {
   setTool(control.dataset.tool as Tool);
-  if (tool === 'add-water') say('Click the basin floor to place a water pin.');
+  if (tool === 'garden') { planning.startGarden(); say('Click or drag on the map to move the garden.'); }
+  else if (tool === 'add-water') say('Click the basin floor to place a water pin.');
   else if (tool === 'select') say('Click a pin to select it or drag it to move it.');
   else if (isTreeTool(tool)) say(tool === 'unpaint' ? 'Drag to erase tree areas.' : `Drag to paint ${treeAreas.find(area => area.tool === tool)!.label.toLowerCase()}.`);
   else if (isMarkerKind(tool)) say(`Click the map to place ${labels[tool].toLowerCase()}.`);

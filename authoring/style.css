@@ -21,6 +21,7 @@ button {
 }
 button:hover:not(:disabled) { background: #3c5847; border-color: #94aa8e; }
 button[aria-pressed="true"] { background: var(--mark); border-color: var(--mark); color: #233126; font-weight: 650; }
+button[aria-pressed="true"]:hover:not(:disabled) { background: #cbdf9c; border-color: #cbdf9c; }
 button:disabled { color: #a7b5a8; cursor: default; opacity: .65; }
 :focus-visible { outline: 2px solid #ffd080; outline-offset: 2px; }
 input { accent-color: #c5dc96; min-width: 0; }
@@ -52,6 +53,25 @@ aside section + section { border-top: 1px solid var(--edge); }
 .swatch.forest { background: #0f5a34; }
 .swatch.meadow { background: #f2d866; }
 .swatch.path { background: repeating-conic-gradient(#ff9d5c 0 25%, #6f8158 0 50%) 0 0 / 6px 6px; }
+.swatch[style] { background: var(--band); }
+.swatch.dotted { background: repeating-conic-gradient(var(--band) 0 25%, #6f8158 0 50%) 0 0 / 6px 6px; }
+.plan-view { display: flex; align-items: center; gap: .5rem; margin-left: auto; font-size: .9rem; white-space: nowrap; }
+.plan-view select { width: 11.5rem; }
+.plan-key { position: absolute; top: .7rem; right: .7rem; width: 13.5rem; background: #23382bf2; padding: .55rem .7rem; border: 1px solid #65806b; border-radius: 4px; font-size: .84rem; pointer-events: none; }
+#plan-legend:not(:empty) { margin-top: .5rem; }
+#plan-legend, #check-rows { list-style: none; margin: 0; padding: 0; }
+#plan-legend { display: grid; gap: .2rem; }
+#plan-legend .swatch { margin-right: .45rem; }
+#check-rows { display: grid; gap: .35rem; min-height: 38rem; align-content: start; }
+.check-row { display: grid; grid-template-columns: auto 1fr; gap: .55rem; width: 100%; min-height: 4.4rem; text-align: left; font-size: .82rem; align-items: start; }
+.check-row strong { display: block; }
+.check-row:disabled { opacity: 1; color: var(--muted); }
+.check-icon { display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: #4a6152; color: #f1f6e9; font-weight: 750; }
+.pass .check-icon { background: #b9e2a0; color: #17301c; }
+.fail .check-icon { background: #ffcf92; color: #3d2204; }
+#check-summary { min-width: 12.5rem; font-variant-numeric: tabular-nums; }
+#garden-facts { min-height: 7.6em; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .full { width: 100%; }
 .form-row { display: flex; justify-content: space-between; gap: .3rem; align-items: center; }
 .field { display: grid; gap: .35rem; margin-bottom: .65rem; }
@@ -61,7 +81,7 @@ output, .hint, .map-heading p, .map-footer { color: var(--muted); }
 .hint { margin: .6rem 0 .8rem; font-size: .84rem; line-height: 1.5; }
 .atlas { display: flex; min-width: 0; flex-direction: column; }
 .map-heading, .map-footer { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .65rem 1rem; }
-.map-heading { border-bottom: 1px solid var(--edge); }
+.map-heading { flex-wrap: wrap; border-bottom: 1px solid var(--edge); }
 .map-heading h2 { margin: 0; }
 .map-heading p, .map-footer { font-size: .8rem; }
 .map-frame {
@@ -77,8 +97,10 @@ canvas:focus-visible { outline-offset: -3px; }
 .empty { position: absolute; inset: 50% auto auto 50%; translate: -50% -50%; width: min(88%, 340px); background: #24392e; border: 1px solid #65806b; border-radius: 7px; padding: 1rem; text-align: center; pointer-events: none; }
 .empty p { font-weight: 650; margin-bottom: .35rem; }
 .empty span { color: var(--muted); }
-.map-footer { border-top: 1px solid var(--edge); flex-wrap: wrap; }
-#readout, #marker-position { font-variant-numeric: tabular-nums; }
+.map-footer { border-top: 1px solid var(--edge); flex-wrap: wrap; row-gap: .1rem; }
+#plan-readout { flex-basis: 100%; }
+#readout, #plan-readout { white-space: pre-wrap; }
+#readout, #plan-readout, #marker-position { font-variant-numeric: tabular-nums; }
 .key { display: inline-grid; place-items: center; width: 1.2rem; height: 1.2rem; border-radius: 50%; margin-right: .3rem; font-size: .75rem; color: #172820; font-weight: 750; }
 .spawn { background: #ffc66d; }
 .scrap { background: #e1f5cd; }

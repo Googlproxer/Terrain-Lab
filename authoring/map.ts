@@ -1,4 +1,6 @@
 import { clamp, type GroundPoint } from '../shared/heightfield.ts';
+import { mapRules, type Region } from '../shared/game-rules.ts';
+import type { PlanDrawing } from './planning.ts';
 import { markerKinds, type Project } from './project.ts';
 import { takesTrees, treeAreas, type TreeTool } from './trees.ts';
 import type { WaterPreview } from './water.ts';
@@ -22,6 +24,8 @@ export function makeMap(canvas: HTMLCanvasElement, requestDraw: () => void) {
   const raster = terrain.getContext('2d')!;
   const cover = document.createElement('canvas');
   const coverRaster = cover.getContext('2d')!;
+  const plan = document.createElement('canvas');
+  const planRaster = plan.getContext('2d')!;
   let zoom = 1, panX = 0, panY = 0;
   let view = { left: 0, top: 0, scale: 1, width: 1, depth: 1 };
 
@@ -95,6 +99,18 @@ export function makeMap(canvas: HTMLCanvasElement, requestDraw: () => void) {
     coverRaster.putImageData(picture, 0, 0);
   }
 
+  /** Colours the 2 m tiles for a planning view. Tiles without a colour show the terrain. */
+  function bakePlan(columns: number, rows: number, colour: (tile: number) => readonly number[] | undefined) {
+    plan.width = columns;
+    plan.height = rows;
+    const picture = planRaster.createImageData(columns, rows);
+    for (let tile = 0; tile < columns * rows; tile++) {
+      const value = colour(tile);
+      if (value) picture.data.set(value, ((rows - 1 - Math.floor(tile / columns)) * columns + tile % columns) * 4);
+    }
+    planRaster.putImageData(picture, 0, 0);
+  }
+
   function point(event: Pick<PointerEvent, 'clientX' | 'clientY'>): GroundPoint {
     const box = canvas.getBoundingClientRect();
     return [(event.clientX - box.left - view.left) / view.scale,
@@ -103,7 +119,7 @@ export function makeMap(canvas: HTMLCanvasElement, requestDraw: () => void) {
 
   function draw(project: Project | null, cursor: GroundPoint | null, radius: number,
     selected: MapSelection | null, warnings: ReadonlyMap<string, string>,
-    drag: { pin: MapSelection; position?: GroundPoint } | null, showTrees: boolean) {
+    drag: { pin: MapSelection; position?: GroundPoint } | null, showTrees: boolean, planning: PlanDrawing) {
     hits = [];
     const { width, height } = canvas.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
@@ -127,6 +143,9 @@ export function makeMap(canvas: HTMLCanvasElement, requestDraw: () => void) {
       ctx.drawImage(cover, left, top, mapW * scale, mapD * scale);
       ctx.imageSmoothingEnabled = true;
     }
+    ctx.imageSmoothingEnabled = scale * dpr < 2;
+    ctx.drawImage(plan, left, top, mapW * scale, mapD * scale);
+    ctx.imageSmoothingEnabled = true;
     ctx.strokeStyle = '#8c9d83';
     ctx.lineWidth = 1;
     ctx.strokeRect(left, top, mapW * scale, mapD * scale);
@@ -134,6 +153,57 @@ export function makeMap(canvas: HTMLCanvasElement, requestDraw: () => void) {
     ctx.beginPath();
     ctx.rect(left, top, mapW * scale, mapD * scale);
     ctx.clip();
+    function circle(px: number, py: number, size: number) {
+      ctx.moveTo(px + size, py);
+      ctx.arc(px, py, size, 0, Math.PI * 2);
+    }
+    /** Text that stays readable over any terrain. */
+    function label(text: string, px: number, py: number) {
+      ctx.font = '650 13px system-ui';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 4;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#15231e';
+      ctx.strokeText(text, px, py);
+      ctx.fillStyle = '#fffceb';
+      ctx.fillText(text, px, py);
+    }
+    /** Half the joining distance around each deposit, so circles that touch belong to one region. */
+    function outline(region: Region) {
+      ctx.beginPath();
+      if (!region.resource) circle(x(region.x), y(region.z), mapRules.startZone * scale);
+      else for (const deposit of region.deposits) circle(x(deposit.x + 1), y(deposit.z + 1), mapRules.regionLink / 2 * scale);
+      const { colour } = markerKinds[region.resource ?? 'spawn'];
+      ctx.fillStyle = colour + '59';
+      ctx.fill();
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    planning.regions.forEach(outline);
+    const { garden } = planning;
+    if (garden) {
+      ctx.fillStyle = '#3f9a45d9';
+      for (const tile of garden.land) {
+        const column = tile % project.columns, row = Math.floor(tile / project.columns);
+        ctx.fillRect(x(column * 2), y(row * 2 + 2), 2 * scale + .5, 2 * scale + .5);
+      }
+      ctx.beginPath();
+      for (const tree of garden.trees) circle(x(tree.x), y(tree.z), tree.radius * scale);
+      ctx.fillStyle = '#0d4a26';
+      ctx.fill();
+      ctx.fillStyle = garden.buildable ? '#fffceb' : '#ffb3a1';
+      ctx.fillRect(x(garden.x - 2), y(garden.z + 1.5), 4 * scale, 3 * scale);
+      ctx.beginPath();
+      circle(x(garden.x), y(garden.z), garden.reach * scale);
+      ctx.strokeStyle = '#15231e';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.strokeStyle = '#fffceb';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
     function pin(selection: MapSelection, px: number, py: number, fill: string, letter: string) {
       const active = selection.id === selected?.id && selection.type === selected.type;
       const size = active ? 9 : 6.5;
@@ -165,6 +235,22 @@ export function makeMap(canvas: HTMLCanvasElement, requestDraw: () => void) {
       }
       pin({ type: 'marker', id: marker.id }, x(east + offset), y(north + offset), fill, key);
     }
+    for (const region of planning.regions) {
+      const reach = region.resource ? mapRules.regionLink / 2 : mapRules.startZone;
+      const norths = region.resource ? region.deposits.map(deposit => deposit.z + 1) : [region.z];
+      const above = y(Math.max(...norths) + reach) - 10;
+      label(region.name, x(region.x), above > top + 10 ? above : y(Math.min(...norths) - reach) + 12);
+    }
+    for (const [east, north] of planning.marks) {
+      ctx.beginPath();
+      circle(x(east), y(north), 17);
+      ctx.strokeStyle = '#15231e';
+      ctx.lineWidth = 7;
+      ctx.stroke();
+      ctx.strokeStyle = '#ffd080';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
     if (cursor) {
       ctx.beginPath();
       ctx.arc(x(cursor[0]), y(cursor[1]), Math.max(4, radius * scale), 0, Math.PI * 2);
@@ -189,7 +275,7 @@ export function makeMap(canvas: HTMLCanvasElement, requestDraw: () => void) {
   const resize = new ResizeObserver(requestDraw);
   resize.observe(canvas);
   return {
-    bake, bakeTrees, draw, point,
+    bake, bakeTrees, bakePlan, draw, point,
     hit([x, z]: GroundPoint) {
       const px = view.left + x * view.scale, py = view.top + (view.depth - z) * view.scale;
       let selected: MapSelection | null = null, nearest = Infinity;
@@ -211,6 +297,28 @@ export function makeMap(canvas: HTMLCanvasElement, requestDraw: () => void) {
       }
       zoom = next;
       if (zoom === 1) panX = panY = 0;
+      requestDraw();
+    },
+    /** Brings places into view, keeping the zoom unless `metres` asks to see about that much. */
+    show(points: readonly GroundPoint[], metres?: number) {
+      if (!points.length) return;
+      const box = canvas.getBoundingClientRect();
+      const fit = Math.min((box.width - 36) / view.width, (box.height - 36) / view.depth);
+      if (metres) zoom = clamp(Math.min(box.width, box.height) / (metres * fit), 1, 8);
+      const middle = (axis: 0 | 1) => (Math.min(...points.map(p => p[axis])) + Math.max(...points.map(p => p[axis]))) / 2;
+      const scale = fit * zoom;
+      const inside = ([x, z]: GroundPoint, left: number, top: number) => {
+        const px = left + x * scale, py = top + (view.depth - z) * scale;
+        return px > 20 && py > 20 && px < box.width - 20 && py < box.height - 20;
+      };
+      const left = (box.width - view.width * scale) / 2, top = (box.height - view.depth * scale) / 2;
+      if (metres || !points.every(p => inside(p, left + panX, top + panY))) {
+        panX = (view.width / 2 - middle(0)) * scale;
+        panY = (middle(1) - view.depth / 2) * scale;
+        // Places too far apart for this zoom are only all visible on the whole map.
+        if (!points.every(p => inside(p, left + panX, top + panY))) { zoom = 1; panX = panY = 0; }
+        else if (zoom === 1) panX = panY = 0;
+      }
       requestDraw();
     },
     pan(x: number, y: number) {
