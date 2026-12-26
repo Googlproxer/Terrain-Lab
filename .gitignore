@@ -1,5 +1,9 @@
 node_modules/
-dist/
 coverage/
 .work/
-public/bakes/
+
+# Next.js: dev and build caches, the built site and generated types
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo

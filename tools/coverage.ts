@@ -3,24 +3,20 @@ import { spawnSync } from 'node:child_process';
 import { appendFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, matchesGlob } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { encodedMap, FlattenMap } from '@jridgewell/trace-mapping';
 import { MCR, type CoverageFile } from 'monocart-coverage-reports';
 import { transformWithOxc } from 'vite';
 
-// Runs the unit tests and both browser checks, then reports on them together. CI runs each part as its own step.
+// Runs the unit tests and the browser check, then reports on them together. CI runs each part as its own step.
 const root = fileURLToPath(new URL('..', import.meta.url));
 const raw = (part: string) => join(root, 'coverage/raw', part);
 const metrics = ['lines', 'statements', 'functions', 'branches'] as const;
 const areas = [
-  { name: 'Terrain Lab', includes: ['src/**/*.ts', 'shared/**/*.ts'] },
-  { name: 'Map authoring', includes: ['authoring/**/*.ts'] },
-  { name: 'Tools', includes: ['tools/**/*.ts'] },
+  { name: 'Interface', includes: ['components/**', 'hooks/**'] },
+  { name: 'Map code', includes: ['lib/**'] },
 ];
-// Build settings, this report, and the scripts that need a browser or a separate checkout.
-const excluded = ['authoring/vite.config.ts', 'authoring/dist/**', 'tools/coverage.ts', 'tools/browser-check.ts',
-  'tools/check-*.ts', 'tools/capture.ts', 'tools/seedrock.ts'];
-
 const matches = (path: string, globs: string[]) => globs.some(glob => matchesGlob(path, glob));
-const inScope = (path: string) => !matches(path, excluded) && areas.some(area => matches(path, area.includes));
+const inScope = (path: string) => areas.some(area => matches(path, area.includes));
 
 function run(args: string[], env: Record<string, string>) {
   const { status } = spawnSync(process.execPath, args, { cwd: root, stdio: 'inherit', env: { ...process.env, ...env } });
@@ -43,6 +39,17 @@ function summarise(files: CoverageFile[]) {
     'Coverage is informational; no minimum thresholds are enforced.', ''].join('\n');
 }
 
+interface Script {
+  url: string;
+  source: string;
+}
+
+/** Next.js writes source maps in sections, which the report can't read, so this joins them up. */
+async function readMap({ url, source }: Script) {
+  const name = /\/\/# sourceMappingURL=(\S+)/.exec(source)?.[1];
+  return name && encodedMap(new FlattenMap(await readFile(new URL(name, url), 'utf8')));
+}
+
 async function report() {
   const output = join(root, 'coverage/report');
   const coverage = MCR({
@@ -52,14 +59,13 @@ async function report() {
     cleanCache: true,
     logging: 'error',
     reports: ['v8', 'lcovonly', 'json-summary'],
-    entryFilter: ({ url }) => !url.includes('/node_modules/') && /\/(src|shared|authoring|tools)\//.test(url),
-    // Vite serves each module on its own, with a source map that names only the file.
-    sourcePath: (path, { distFile }) => distFile ?? path,
-    outputFilter: ({ sourcePath }) => inScope(sourcePath),
+    entryFilter: ({ url }) => !url.includes('/node_modules/') && /\/(lib|out\/_next)\//.test(url),
+    // The build's source maps name files like `turbopack:///[project]/lib/water.ts`.
+    sourcePath: path => decodeURIComponent(path).replace(/^.*\[project\]\//, ''),
+    sourceFilter: path => inScope(path),
     // Files that no test loads count as uncovered.
     all: {
-      dir: ['src', 'shared', 'authoring', 'tools'].map(folder => join(root, folder)),
-      filter: path => path.endsWith('.ts'),
+      dir: ['components', 'hooks', 'lib'].map(folder => join(root, folder)),
       transformer: async entry => {
         const { code, map } = await transformWithOxc(entry.source, fileURLToPath(entry.url));
         entry.source = code;
@@ -68,9 +74,10 @@ async function report() {
     },
   });
   await coverage.addFromDir(raw('unit'));
-  for (const part of ['editor', 'author'])
-    for (const page of await readdir(raw(part)))
-      await coverage.add(JSON.parse(await readFile(join(raw(part), page), 'utf8')));
+  for (const page of await readdir(raw('app'))) {
+    const scripts = (JSON.parse(await readFile(join(raw('app'), page), 'utf8')) as Script[]).filter(({ url }) => url.endsWith('.js'));
+    await coverage.add(await Promise.all(scripts.map(async script => ({ ...script, sourceMap: await readMap(script) }))));
+  }
   const results = await coverage.generate();
   assert.ok(results, 'No coverage was collected');
   const summary = summarise(results.files);
@@ -79,23 +86,21 @@ async function report() {
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, summary);
 }
 
-async function browserCheck(part: string, script: string) {
-  await rm(raw(part), { recursive: true, force: true });
-  run([script], { TERRAIN_LAB_COVERAGE: raw(part) });
-}
-
 const parts = {
   async unit() {
     await rm(raw('unit'), { recursive: true, force: true });
     await mkdir(raw('unit'), { recursive: true });
     run(['--import', 'monocart-coverage-reports/register', '--test', 'tests/*.test.ts'], { NODE_V8_COVERAGE: raw('unit') });
   },
-  editor: () => browserCheck('editor', 'tools/check-editor.ts'),
-  author: () => browserCheck('author', 'tools/check-authoring.ts'),
+  /** Checks the site in `out/`, so build it first. */
+  async app() {
+    await rm(raw('app'), { recursive: true, force: true });
+    run(['tools/check-app.ts'], { TERRAIN_LAB_COVERAGE: raw('app') });
+  },
   report,
 };
 
 const [part] = process.argv.slice(2);
 if (part === undefined) for (const step of Object.values(parts)) await step();
 else if (part in parts) await parts[part as keyof typeof parts]();
-else throw new Error('Usage: node tools/coverage.ts [unit|editor|author|report]');
+else throw new Error('Usage: node tools/coverage.ts [unit|app|report]');

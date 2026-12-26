@@ -16,7 +16,7 @@ After editing the terrain, rebake it in LibreTerrain and rerun the same command.
 
 # Release Basin draft
 
-A 1024 × 1024 m base map for a possible release world. In the [authoring tool](../authoring/README.md), choose **Open project** and pick [Release Basin.project.json](<Release Basin.project.json>). It includes three lake pins and a provisional spawn in Hearth Valley. Opening the `release-basin-2m` build folder also works, but its unrounded heights are too large for the browser autosave.
+A 1024 × 1024 m base map for a possible release world. In the [authoring tool](../docs/authoring-guide.md), choose **Open project** and pick [Release Basin.project.json](<Release Basin.project.json>). It includes three lake pins and a provisional spawn in Hearth Valley. Opening the `release-basin-2m` build folder also works, but its unrounded heights are too large for the browser autosave.
 
 | Region | Position | Floor | Water |
 | --- | --- | --- | --- |

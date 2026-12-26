@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createServer } from 'vite';
-import { previewGarden } from '../authoring/garden.ts';
-import { analyseGround, tileCentre } from '../authoring/ground.ts';
-import { projectWater, type MarkerKind, type Project } from '../authoring/project.ts';
-import { greenhouses, maxBuildingGrade, maxWadingDepth, movers, resources, type Greenhouse, type Resource } from '../shared/game-rules.ts';
+import { previewGarden } from '../lib/garden.ts';
+import { analyseGround, tileCentre } from '../lib/ground.ts';
+import { projectWater, type MarkerKind, type Project } from '../lib/project.ts';
+import { greenhouses, maxBuildingGrade, maxWadingDepth, movers, resources, type Greenhouse } from '../lib/game-rules.ts';
 
 // Compares the planning tools with a Scrapworks checkout, using the map that the game ships. Local only.
 const game = resolve(process.argv[2] ?? '../Scrapworks');

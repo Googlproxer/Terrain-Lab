@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -30,36 +33,34 @@ jobs:
           node-version: 26
           cache: npm
 
-      # Optional packages stay in: the bake tests compare against TopoTopo.
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Test terrain, cliffs, bakes and LibreTerrain handoffs
+      - name: Lint
+        run: npm run lint
+
+      - name: Test the map code and LibreTerrain handoffs
         run: npm run test:coverage unit
 
-      # Both builds typecheck first; the root one also covers tools and tests.
-      - name: Typecheck and build Terrain Lab
+      # Also typechecks the tests and tools. GitHub Pages serves the site from /<repository>/.
+      - name: Typecheck and build
         run: npm run build
-
-      - name: Typecheck and build the map authoring tool
-        run: npm run build:author
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}
 
       # The deploy job publishes this same build, so it is only needed from main.
-      - name: Upload the authoring tool for GitHub Pages
+      - name: Upload the site for GitHub Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
         with:
-          path: authoring/dist
+          path: out
           retention-days: 1
 
       - name: Install Chromium and Linux browser dependencies
         run: npx playwright install --with-deps chromium --only-shell
 
-      - name: Check the terrain editor and its accessibility in Chromium
-        run: npm run test:coverage editor
-
-      - name: Check the map authoring tool and its accessibility in Chromium
-        run: npm run test:coverage author
+      - name: Check the built site and its accessibility in Chromium
+        run: npm run test:coverage app
 
       - name: Summarize coverage
         run: npm run test:coverage report
@@ -72,8 +73,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Publishes the map authoring tool that `validate` already built. The build uses
-  # relative URLs, so it works under Pages' /<repository>/ path unchanged.
+  # Publishes the site that `validate` already built and checked.
   deploy:
     name: Publish the map authoring tool
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
