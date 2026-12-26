@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { previewGarden } from '../authoring/garden.ts';
-import { analyseGround, distanceTo, patches, tileAt } from '../authoring/ground.ts';
-import { inSight, planMap, type CheckResult } from '../authoring/map-check.ts';
-import { fromBake, place, projectWater, type MarkerKind, type Project } from '../authoring/project.ts';
-import { findRoutes } from '../authoring/travel.ts';
-import { paintTrees } from '../authoring/trees.ts';
-import { mapRegions, mapRules, movers, type Deposit, type Resource } from '../shared/game-rules.ts';
+import { previewGarden } from '../lib/garden.ts';
+import { analyseGround, distanceTo, patches, tileAt } from '../lib/ground.ts';
+import { inSight, planMap, type CheckResult } from '../lib/map-check.ts';
+import { fromBake, place, projectWater, type MarkerKind, type Project } from '../lib/project.ts';
+import { findRoutes } from '../lib/travel.ts';
+import { paintTrees } from '../lib/trees.ts';
+import { mapRegions, mapRules, movers, type Deposit, type Resource } from '../lib/game-rules.ts';
 
 /** A map with a height for every sample, in metres from the south-west corner. */
 function makeProject(columns: number, rows: number, height: (x: number, z: number) => number): Project {

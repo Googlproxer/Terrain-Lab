@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { readHeightPng, readManifest, writeElevationExr } from '../authoring/formats.ts';
-import { paintTrees, takesTrees, treeAreaAt, treeAreas } from '../authoring/trees.ts';
+import { readHeightPng, readManifest, writeElevationExr } from '../lib/formats.ts';
+import { paintTrees, takesTrees, treeAreaAt, treeAreas } from '../lib/trees.ts';
 import { exportLayout, fromBake, markerIssue, markerKinds, paint, parseProject, place, projectWater,
-  type MarkerKind } from '../authoring/project.ts';
+  type MarkerKind } from '../lib/project.ts';
 
 test('paints the original LibreTerrain sample grid and exports signed EXR changes', async () => {
   const folder = new URL('../libreterrain/fernwater-2m/', import.meta.url);
@@ -55,12 +55,12 @@ test('places and exports a deposit of every Scrapworks resource', async () => {
   const deposits = (Object.keys(markerKinds) as MarkerKind[]).filter(kind => kind !== 'spawn');
   assert.deepEqual(deposits,
     ['scrap', 'coal', 'iron-ore', 'copper-ore', 'silica', 'lithium-salt', 'tourmaline']);
-  const html = await readFile(new URL('../authoring/index.html', import.meta.url), 'utf8');
+  const panel = await readFile(new URL('../components/layout-panel.tsx', import.meta.url), 'utf8');
   const project = fromBake({ rows: 4, columns: 40, low: -5, high: 15, heights: [] },
     Array<number>(41 * 5).fill(6), 'resources-v1', 'Terrain');
   project.markers = [place(project, 'spawn', [1, 1])];
   for (const [index, kind] of deposits.entries()) {
-    assert.match(html, new RegExp(`data-tool="${kind}"`), `${kind} has a tool button`);
+    assert.match(panel, new RegExp(`\\['${kind}', `), `${kind} has a tool button`);
     project.markers.push(place(project, kind, [3 + index * 6, 3]));
   }
   assert.deepEqual(parseProject(JSON.stringify(project)), project);
@@ -111,8 +111,8 @@ test('migrates a saved one-level preview without adding a water override to the 
 });
 
 test('paints forests, meadows and paths per tile and exports them as runs', async () => {
-  const html = await readFile(new URL('../authoring/index.html', import.meta.url), 'utf8');
-  for (const { tool } of treeAreas) assert.match(html, new RegExp(`data-tool="${tool}"`), `${tool} has a tool button`);
+  const panel = await readFile(new URL('../components/brush-panel.tsx', import.meta.url), 'utf8');
+  for (const { tool } of treeAreas) assert.match(panel, new RegExp(`tool="${tool}"`), `${tool} has a tool button`);
   const project = fromBake({ rows: 3, columns: 8, low: -5, high: 40, heights: [] },
     Array<number>(36).fill(6), 'woods', 'Woods');
   project.markers = [place(project, 'spawn', [1, 1])];

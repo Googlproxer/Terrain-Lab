@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { AxeResults } from 'axe-core';
 import { chromium, type Page } from 'playwright';
-import { createServer, type InlineConfig } from 'vite';
+import { serveSite } from './serve.ts';
 
 export interface PageCheck {
   page: Page;
@@ -18,14 +18,11 @@ export interface PageCheck {
   settle: () => Promise<void>;
 }
 
-/** Drives a page in Chromium, on its own Vite server unless `existing` is given, and fails on any logged error. */
-export async function checkPage(options: { server: InlineConfig; status: string; existing?: string },
-  check: (tools: PageCheck) => Promise<void>) {
-  const server = options.existing ? undefined : await createServer(options.server);
-  await server?.listen();
+/** Drives the built site in Chromium, or the one at `existing`, and fails on any logged error. */
+export async function checkPage(options: { status: string; existing?: string }, check: (tools: PageCheck) => Promise<void>) {
+  const site = options.existing ? undefined : await serveSite();
   try {
-    const origin = options.existing ?? server?.resolvedUrls?.local[0];
-    assert.ok(origin);
+    const origin = options.existing ?? site!.url;
     const browser = await chromium.launch({ executablePath: process.env.TERRAIN_LAB_CHROMIUM,
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
     try {
@@ -34,7 +31,7 @@ export async function checkPage(options: { server: InlineConfig; status: string;
       const errors: string[] = [];
       page.on('pageerror', error => { errors.push(error.message); });
       page.on('console', item => { if (item.type() === 'error') errors.push(item.text()); });
-      const coverage = server && await recordCoverage(page, origin, server.config.root);
+      const coverage = site && await recordCoverage(page, origin);
       await page.goto(origin);
       await check({
         page,
@@ -58,7 +55,7 @@ export async function checkPage(options: { server: InlineConfig; status: string;
       await browser.close();
     }
   } finally {
-    await server?.close();
+    await site?.close();
   }
 }
 
@@ -74,26 +71,21 @@ async function axes(page: Page, mode: string) {
 }
 
 /** tools/coverage.ts names the folder that collects what a check runs in the browser. */
-async function recordCoverage(page: Page, origin: string, root: string) {
+async function recordCoverage(page: Page, origin: string) {
   const folder = process.env.TERRAIN_LAB_COVERAGE;
   if (!folder) return;
-  const repository = new URL('..', import.meta.url).href;
   let parts = 0;
   const start = () => page.coverage.startJSCoverage();
   await start();
   return {
     start,
     async stop() {
-      // File URLs let the report merge these scripts with the same files run by the unit tests.
-      const scripts = (await page.coverage.stopJSCoverage()).flatMap(script => {
-        if (!script.url.startsWith(origin)) return [];
-        const path = decodeURIComponent(new URL(script.url).pathname);
-        // Vite serves files from outside its root by absolute path.
-        const url = pathToFileURL(path.startsWith('/@fs/') ? resolve('/', path.slice(5)) : join(root, path)).href;
-        return url.startsWith(repository) && !url.includes('/node_modules/') && url.endsWith('.ts') ? [{ ...script, url }] : [];
-      });
+      const scripts = (await page.coverage.stopJSCoverage()).filter(script => script.url.startsWith(origin));
       await mkdir(folder, { recursive: true });
-      await writeFile(join(folder, `page-${++parts}.json`), JSON.stringify(scripts));
+      await writeFile(join(folder, `page-${++parts}.json`), JSON.stringify(scripts.map(script => ({
+        // A file address lets the report find each script's source map beside it.
+        ...script, url: new URL(`../out/${script.url.slice(origin.length) || 'index.html'}`, import.meta.url).href,
+      }))));
     },
   };
 }
